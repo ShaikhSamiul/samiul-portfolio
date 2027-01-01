@@ -99,6 +99,8 @@
     padding-inline: 0.14em;
     margin-inline: -0.14em;
   }
+  /* Firefox leaves out the negative margin when it looks for room, so the last word of a short label would wrap. */
+  :is(.question, .nav-home) .mark { margin-inline-end: 0; }
   .mark-swipe { transition: background-size 480ms var(--ease-swipe), color 200ms; }
   /* The words that matter most in a text. They get marked when you reach them. */
   .key-words { transition-duration: 700ms, 300ms; }
