@@ -41,7 +41,8 @@ export default function Nav({ shown, onMenu }) {
     const button = toggle.current;
     onMenu(true);
     sheet.current.querySelector('a').focus();
-    if (!reducedMotion()) gsap.fromTo(sheet.current.querySelectorAll('li'), { y: 26, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.45, stagger: 0.045, ease: 'power3.out' });
+    // Only see-through, not hidden: a hidden link can't take the focus, and Tab has to work from the start.
+    if (!reducedMotion()) gsap.fromTo(sheet.current.querySelectorAll('li'), { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, stagger: 0.045, ease: 'power3.out' });
     const keys = (event) => {
       if (event.key === 'Escape') setOpen(false);
       if (event.key !== 'Tab') return;
