@@ -31,10 +31,12 @@ Portfolio/                         # Workspace root & Git repository
 ├── GEMINI.md                      # This file
 ├── AGENTS.md                      # Rules for code and style
 ├── README.md                      # For visitors of the repository
+├── .github/workflows/checks.yml   # What GitHub checks on every push
 └── animated-portfolio/            # Vite + React application
     ├── package.json               # Dependencies & npm scripts
     ├── vite.config.js             # React, Tailwind, and tags for search engines and link previews
     ├── eslint.config.js           # ESLint 10 flat configuration
+    ├── playwright.config.js       # The browsers that the page is checked in
     ├── index.html                 # Entry point, description, text for browsers without JavaScript
     ├── README.md                  # How to run it and change the content
     ├── ARCHITECTURE.md            # How the code works
@@ -44,6 +46,7 @@ Portfolio/                         # Workspace root & Git repository
     │   ├── resume.pdf
     │   └── stills/                # The pen, and pictures for browsers without 3D
     ├── tests/                     # Unit tests (node --test)
+    │   └── browser/               # Checks in real browsers (Playwright)
     └── src/
         ├── main.jsx               # Waits for the font, then renders
         ├── App.jsx                # Lenis, the preloader lock, the order of the sections
@@ -130,6 +133,7 @@ cd "animated-portfolio"
 
 npm run dev       # Vite dev server
 npm test          # Unit tests
+npm run test:browser -- --project=chrome   # The finished page in Chrome
 npm run lint      # ESLint
 npm run build     # Production build (outputs to dist/)
 npm run preview   # Shows the production build

@@ -28,4 +28,4 @@ Refer to the parent `../GEMINI.md` for overall project rules, and adhere strictl
 6. **Linting Rules**:
    - Flat ESLint config in `eslint.config.js`.
    - In React 19, do not import unused `React` from `'react'`. Use named imports like `import { useState, useEffect, useRef } from 'react'`.
-7. **Before you finish**: `npm test`, `npm run lint` and `npm run build` pass, and you have looked at a phone and a laptop window.
+7. **Before you finish**: `npm test`, `npm run lint` and `npm run test:browser -- --project=chrome` pass, and you have looked at a phone and a laptop window. GitHub runs the same checks on every push, also in Firefox and WebKit.

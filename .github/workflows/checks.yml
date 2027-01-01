@@ -1,0 +1,61 @@
+name: Checks
+
+on: push
+
+permissions:
+  contents: read
+
+# When you push again, the run for the older commit stops.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: animated-portfolio
+
+jobs:
+  code:
+    name: Lint, unit tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: animated-portfolio/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  browsers:
+    name: The page in ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # A problem in one browser should not hide what happens in the others.
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: animated-portfolio/package-lock.json
+      - run: npm ci
+      # Chrome is already on GitHub's computers.
+      - if: matrix.browser != 'chrome'
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run test:browser -- --project=${{ matrix.browser }}
+      # Recordings of the checks that failed. They are at the bottom of the run's page on GitHub.
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: failed-in-${{ matrix.browser }}
+          path: animated-portfolio/playwright-report
+          retention-days: 14

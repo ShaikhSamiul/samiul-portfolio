@@ -50,7 +50,7 @@ animated-portfolio/      the app
 │   ├── lib/             rules, geometry and scrolling, mostly without React
 │   ├── stage/           the 3D scenes
 │   └── fonts/
-└── tests/               unit tests for src/lib
+└── tests/               unit tests, and checks in real browsers
 ```
 
 ## Contact

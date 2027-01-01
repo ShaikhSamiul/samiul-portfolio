@@ -24,7 +24,7 @@ flowchart LR
 | `src/components/` | One file for each section, and the parts they share: `Kinetic` (large letters), `Pen` (the marker), `Fact`, `Nav`, `Preloader`, `Stage` |
 | `src/lib/` | Rules, geometry and helpers. The logic is kept apart from the browser where possible, so that it can be tested |
 | `src/stage/` | Everything that uses Three.js. There is no React in this folder |
-| `tests/` | Unit tests for `src/lib` |
+| `tests/` | Unit tests for `src/lib`. What a visitor can do is checked in `tests/browser/` |
 
 React and the 3D scenes never call each other. They share small stores (`src/lib/store.js`), which React reads with `useStore` and the scenes with `subscribe`:
 
@@ -124,4 +124,8 @@ Lenis smooths the mouse wheel, and there is only one instance, in `App.jsx`. It 
 
 ## Tests
 
-`npm test` covers the logic in `src/lib`: the seat rule and the race, the parts, the questions, the letters and the paper plane. No test opens a browser, so look at visible changes yourself. The [README](README.md#before-you-publish-a-change) has a short list.
+`npm test` covers the logic in `src/lib`: the seat rule and the race, the parts, the questions, the letters and the paper plane.
+
+`npm run test:browser` opens the finished page in Chrome, Firefox and WebKit. It tries the demos, the keyboard, the phone menu, links and the Back button, windows from 320 to 1920 pixels, and the page without 3D and with less motion. Every check opens the page with `visit()` from `tests/browser/page.js`, which waits until the page can be used and fails if the page reports an error.
+
+Neither of them knows what looks good, so look at visible changes yourself. The [README](README.md#before-you-publish-a-change) has a short list.

@@ -11,6 +11,7 @@ You need Node.js 20.19 or newer. Run everything from this folder.
 | `npm install` | Installs what the app needs |
 | `npm run dev` | Starts the site at `http://localhost:5173`. It also prints an address for phones in the same network |
 | `npm test` | Runs the unit tests |
+| `npm run test:browser` | Builds the site and tries it out in Chrome, Firefox and WebKit, the engine inside Safari |
 | `npm run lint` | Checks the code with ESLint |
 | `npm run build` | Builds the finished site into `dist/` |
 | `npm run preview` | Shows the finished site on your computer |
@@ -57,7 +58,11 @@ Without it the site still works, but link previews may have no picture.
 
 ## Before you publish a change
 
-`npm test`, `npm run lint` and `npm run build` should all pass. No automated test looks at the page in a browser, so also check by eye:
+GitHub checks every push by itself: the linter, the unit tests, a build, and then the finished page in three browsers. A green tick next to the commit means that everything passed. If something failed, there is a recording at the bottom of the run on GitHub. Download it and open it with `npx playwright show-report <file>.zip`. The steps are in [checks.yml](../.github/workflows/checks.yml).
+
+You can run the same checks on your computer first. `npm run test:browser -- --project=chrome` uses the Chrome you have. For the other two browsers, run `npx playwright install firefox webkit` once and leave out `--project`.
+
+These checks notice when something stops working, but not when it looks wrong. So also check by eye:
 
 - a phone and a laptop window
 - with the system setting "reduce motion" switched on

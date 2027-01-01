@@ -18,7 +18,7 @@ This document provides explicit guidelines for automated and interactive AI agen
 
 ### 1. Component Modularity & Scope
 - All UI components live in `animated-portfolio/src/components/`.
-- Rules, geometry and helpers live in `src/lib/`. Logic that works without a browser has unit tests in `tests/`. Everything that uses Three.js lives in `src/stage/`, without React.
+- Rules, geometry and helpers live in `src/lib/`. Logic that works without a browser has unit tests in `tests/`, and what a visitor can do is checked in `tests/browser/`. Everything that uses Three.js lives in `src/stage/`, without React.
 - React and the 3D scenes only share the stores in `src/stage/link.js`. That file must not import Three.js.
 - Use functional React components with React hooks.
 - For GSAP animations, use `@gsap/react`'s `useGSAP` hook with explicit ref scoping:
@@ -72,5 +72,5 @@ This document provides explicit guidelines for automated and interactive AI agen
 | Maintain the preloader scroll lock lifecycle | Remove `lenis.stop()` or cause scroll jumps on reload |
 | Write only what is true and can be checked, and label what is simulated | Invent numbers, skill levels, badges or live-looking data |
 | Respect `reducedMotion()` in every new animation | Hide something that only an animation brings back |
-| Run `npm test` and `npm run lint` after a change | Rely on them for the look: check a phone and a laptop window by eye |
+| Run `npm test`, `npm run lint` and `npm run test:browser -- --project=chrome` after a change | Rely on them for the look: check a phone and a laptop window by eye |
 
