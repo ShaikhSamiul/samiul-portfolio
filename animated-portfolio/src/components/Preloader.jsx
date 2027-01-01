@@ -1,67 +1,61 @@
-import { useRef } from 'react';
-import gsap from 'gsap';
+import { useEffect, useRef } from 'react';
 import { useGSAP } from '@gsap/react';
+import gsap from 'gsap';
+import { reducedMotion } from '../lib/scroll.js';
+import { useStore } from '../lib/store.js';
+import { stage } from '../stage/link.js';
 
-const Preloader = ({ onCurtainStart, onComplete }) => {
-  const containerRef = useRef(null);
-  const counterRef = useRef(null);
+const LONGEST = 5000;
 
-  useGSAP(() => {
-    const tl = gsap.timeline({
-      onComplete: () => {
-        if (onComplete) onComplete();
-      }
-    });
+/**
+ * A pen stroke across the name shows real progress: fonts, 3D code, first picture.
+ * The page cannot scroll until `onComplete`. Slow connections are let in after five seconds.
+ */
+export default function Preloader({ onReveal, onComplete }) {
+  const root = useRef(null);
+  const status = useStore(stage, (state) => state.status);
+  const progress = useStore(stage, (state) => state.progress);
+  const done = useRef(false);
 
-    const count = { val: 0 };
+  const { contextSafe } = useGSAP(() => {
+    gsap.fromTo('.pen-line', { scaleX: 0 }, { scaleX: 0.12, duration: 0.5, ease: 'power2.out' });
+  }, { scope: root });
 
-    tl.to(count, {
-      val: 100,
-      duration: 0.85,
-      ease: 'power2.inOut',
-      onUpdate: () => {
-        if (counterRef.current) {
-          counterRef.current.innerText = `${Math.round(count.val)}%`;
-        }
-      }
-    })
-    .to(counterRef.current, {
-      scale: 1.05,
-      opacity: 0,
-      duration: 0.2,
-      ease: 'power2.in'
-    })
-    .to(containerRef.current, {
-      yPercent: -100,
-      duration: 0.65,
-      ease: 'expo.inOut',
-      onStart: () => {
-        if (onCurtainStart) onCurtainStart();
-      }
-    });
+  // Refs are only read when the timeline runs, after rendering.
+  // eslint-disable-next-line react-hooks/refs
+  const finish = contextSafe(() => {
+    if (done.current) return;
+    done.current = true;
+    const line = root.current.querySelector('.pen-line');
+    if (reducedMotion()) {
+      onReveal();
+      onComplete();
+      return;
+    }
+    // GSAP undoes everything that starts inside this timeline once the preloader is gone. The next frame is outside of it.
+    const outside = (run) => () => requestAnimationFrame(run);
+    gsap.timeline({ onComplete: outside(onComplete) })
+      .to(line, { scaleX: 1, duration: 0.4, ease: 'power2.inOut', overwrite: true })
+      .set(line, { transformOrigin: '100% 50%' })
+      .to(line, { scaleX: 0, duration: 0.5, ease: 'power3.inOut' }, '+=0.05')
+      .call(outside(onReveal), null, '-=0.42');
+  });
 
-  }, { scope: containerRef });
+  useEffect(() => {
+    if (done.current) return;
+    gsap.to(root.current.querySelector('.pen-line'), { scaleX: 0.12 + progress * 0.7, duration: 0.6, ease: 'power2.out', overwrite: true });
+  }, [progress]);
+
+  useEffect(() => { if (status !== 'loading') finish(); }, [status, finish]);
+  useEffect(() => {
+    const timer = setTimeout(finish, LONGEST);
+    return () => clearTimeout(timer);
+  }, [finish]);
 
   return (
-    <div
-      ref={containerRef}
-      className="fixed inset-0 z-999 flex flex-col items-center justify-center text-zinc-100 overflow-hidden"
-      style={{ backgroundColor: 'var(--color-canvas, #09090b)' }}
-    >
-      <div className="flex flex-col items-center z-10 px-6 text-center">
-        <span className="font-mono text-xs text-zinc-500 mb-2 uppercase tracking-widest">
-          SAMIUL SHAIKH
-        </span>
-
-        <h1
-          ref={counterRef}
-          className="font-mono text-8xl sm:text-[10rem] font-light tracking-tight text-zinc-100"
-        >
-          0%
-        </h1>
-      </div>
+    <div ref={root} className="preloader" role="status">
+      <span className="sr-only">Loading</span>
+      <span className="pen-line" />
     </div>
   );
-};
-
-export default Preloader;
+}

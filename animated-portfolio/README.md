@@ -1,117 +1,65 @@
-# Animated Portfolio — Application Frontend
+# The portfolio app
 
-This folder contains the source code for the **Animated Portfolio** web application, built with React 19, Vite 8, Tailwind CSS v4, GSAP, and Lenis.
+This folder holds the whole website. This guide is for anyone who wants to run it or change something on it. [ARCHITECTURE.md](ARCHITECTURE.md) explains how the code works.
 
----
+## Commands
 
-## 🛠️ Tech Stack & Dependencies
+You need Node.js 20.19 or newer. Run everything from this folder.
 
-| Category | Package | Version | Purpose |
-| :--- | :--- | :--- | :--- |
-| **Framework** | `react` / `react-dom` | `^19.2.5` | Modern UI rendering & component model |
-| **Build Tool** | `vite` | `^8.0.10` | Ultra-fast HMR and Rollup production bundler |
-| **Styling** | `tailwindcss` | `^4.2.4` | Utility-first styling with zero-config `@theme` |
-| **Vite Tailwind** | `@tailwindcss/vite` | `^4.2.4` | Official Vite plugin for Tailwind CSS v4 |
-| **Animations** | `gsap` | `^3.15.0` | Core timeline, tweens, and ScrollTrigger |
-| **GSAP React** | `@gsap/react` | `^2.1.2` | Safe React hook integration (`useGSAP`) with automatic cleanup |
-| **Smooth Scroll** | `@studio-freight/lenis` | `^1.0.42` | Inertial smooth scrolling across all devices |
-| **Linter** | `eslint` | `^10.2.1` | Flat config code quality and hook verification |
+| Command | What it does |
+| :--- | :--- |
+| `npm install` | Installs what the app needs |
+| `npm run dev` | Starts the site at `http://localhost:5173`. It also prints an address for phones in the same network |
+| `npm test` | Runs the unit tests |
+| `npm run lint` | Checks the code with ESLint |
+| `npm run build` | Builds the finished site into `dist/` |
+| `npm run preview` | Shows the finished site on your computer |
 
----
+## Changing the content
 
-## 📂 Source Code Map
+Names, links, facts, parts and tools are in [src/data.js](src/data.js). The headings and the text around them are in the sections in [src/components](src/components/).
 
-### `src/` Directory Breakdown
+**A tool.** Add a line to `tools` and say what it does in each project. A tool without a use doesn't belong in the list. The wall finds its own line breaks.
 
-- **`main.jsx`**: Bootstraps the React DOM root under React `StrictMode`.
-- **`App.jsx`**:
-  - Initializes Lenis smooth scrolling with an exponential deceleration curve.
-  - Controls loading state (`isLoading`).
-  - Calls `lenis.stop()` during preloading and `lenis.start()` once loading completes.
-  - Mounts components in vertical sequence: `Preloader`, `Navbar`, `Hero`, `Skills`, `Projects`, `Footer`.
-- **`data.js`**:
-  - Central array of projects.
-  - To add a project, append an object with `{ id, title, tech: [...], description, videoUrl }`.
-- **`index.css`**:
-  - Imports Google Font `Space Grotesk`.
-  - Configures Tailwind CSS v4 via `@import "tailwindcss";` and `@theme`.
-  - Configures all custom SVG data-URI cursors (default, links, video HUD, social, tech tags, Easter egg crown).
-  - Note: `src/App.css` is unused legacy Vite boilerplate and is not imported.
+**A fact.** "Ask this page" can only answer with sentences from `facts`. Each one has a `text` and some questions it answers (`asks`). Show it somewhere on the page with `<Fact id="...">{facts.yourId.text}</Fact>`, so that the marker has something to mark. `npm test` tells you if one of your questions leads to a different sentence.
 
-### `src/components/` Directory Breakdown
+**A computer part.** Add an option to `parts`. The rules that compare parts are in [src/lib/fit.js](src/lib/fit.js). Processors and power supplies have their option printed on them, so those also need a picture in [src/stage/pc.js](src/stage/pc.js). A new kind of part needs a whole 3D model there.
 
-- **`Preloader.jsx`**:
-  - Fullscreen overlay (`z-999`) with a numeric counter from `0%` to `100%`.
-  - Animates a progress bar (`origin-left scale-x-0` to `1`).
-  - Fades out text and slides container up (`yPercent: -100`) via `expo.inOut`.
-  - Calls `onComplete` prop to unlock scrolling in `App.jsx`.
-- **`Navbar.jsx`**:
-  - Fixed header (`z-100`) that auto-hides when scrolling down and reappears when scrolling up.
-  - Dynamic styling: Transparent at top (`scrollY < 50`), switches to `bg-zinc-950/80 backdrop-blur-md` with subtle border on scroll.
-  - Smooth anchor link handler (`handleNavClick`) for `#top`, `#skills`, `#projects`, `#contact`.
-  - Direct link to `/resume.pdf`.
-- **`Hero.jsx`**:
-  - Staggered entrance timeline (`power4.out`, `power3.out`, `back.out`).
-  - Ambient radial glow (`bg-emerald-500/10 blur-[120px]`).
-  - Floating vertical oscillation on the heading (`yPercent: 10, yoyo: true, repeat: -1`).
-  - Animated bouncing scroll indicator at bottom.
-- **`Skills.jsx`**:
-  - Two opposing marquee rows (`.marquee-row-1` and `.marquee-row-2`).
-  - `ScrollTrigger.create` tracks user scroll velocity via `self.getVelocity()`.
-  - Dynamic acceleration (`timeScale: 1 + Math.abs(velocity / 400)`) with automatic return to 1.
-  - Hover slowdown (`timeScale: 0.15`) and group dimming (non-hovered items dim to 30% opacity).
-- **`Projects.jsx`**:
-  - Iterates over `projects` from `../data.js`.
-  - Uses `gsap.matchMedia()`:
-    - **Desktop (`>=768px`)**: Horizontal opposing slide-in animations.
-    - **Mobile (`<=767px`)**: Vertical staggered fade-up.
-  - Embedded `<video>` tag with autoplay, loop, muted, and playsinline attributes.
-- **`Footer.jsx`**:
-  - ScrollTrigger scrub reveal on heading and description text.
-  - `MagneticLink` component: Uses `gsap.quickTo` with `elastic.out(1, 0.3)` to attract links towards cursor position.
-  - Direct social links: Gmail, GitHub, LinkedIn.
+**A project.** Each project has its own section and its own 3D object, so a fourth one is more than a new line in `projects`:
 
----
+1. Write its section in `src/components/` and put it into `App.jsx`.
+2. Add it to `uses` in `data.js`, and to the short lists in `Nav.jsx` and `src/lib/asking.js`.
+3. Build its object in `src/stage/` and give it a place in `opening.js`.
 
-## 🏃 Running Locally
+**The resume.** Replace `public/resume.pdf` and keep the name.
 
-```bash
-# Install dependencies
-npm install
+### What goes out of date
 
-# Start development server
-npm run dev
+| When | What to change |
+| :--- | :--- |
+| You find a job, or look for something else | `facts.role`, and the heading in `Contact.jsx` |
+| Your grade changes, or you finish your degree | `facts.who`, `facts.mca`, and the description and `noscript` text in `index.html` |
+| The rebuilt computer shop goes online | its `liveUrl` and `facts.rebuild` in `data.js`, and the last paragraphs and button in `ComputerShop.jsx` |
+| Document Analyzer gets more tests | the number in `facts.tests` |
+| 2028 | `LAST` in `About.jsx`, the last year on the ruler |
 
-# Run ESLint
-npm run lint
+## Pictures
 
-# Build for production
-npm run build
+- `public/social.jpg` is the preview that other sites show for a link. It should be 1200 × 630 pixels.
+- `public/stills/` holds the highlighter pen and four pictures of the 3D scenes. Visitors whose browser can't show 3D see those four instead. If you change an object, take new screenshots of it on a transparent background. The place of the opening pictures and of the names below them is set in `src/index.css`, next to `.opening-still`.
+- To see the page without 3D, start Chrome with `--disable-3d-apis`.
 
-# Preview build locally
-npm run preview
-```
+## Putting it online
 
----
+On Vercel, set the root directory of the project to `animated-portfolio`. Search engines and link previews need the full address of the site, and the build takes it from `VERCEL_PROJECT_PRODUCTION_URL`. Vercel sets this variable when system environment variables are switched on for the project. On another host, add it to the build settings yourself, with your domain as its value and without `https://`.
 
-## 🎨 Adding New Projects or Tech Badges
+Without it the site still works, but link previews may have no picture.
 
-1. **Add Project to `src/data.js`**:
-   ```javascript
-   {
-     id: 4,
-     title: "Project Name",
-     tech: ["React", "FastAPI", "PostgreSQL"],
-     description: "Summary of what the project achieves.",
-     videoUrl: "/videos/project-demo.mp4"
-   }
-   ```
-2. **Add Video**:
-   Place `project-demo.mp4` into `animated-portfolio/public/videos/`.
-3. **Add Custom Tech Cursor (Optional)**:
-   In `src/index.css`, add a selector under the `@media (hover: hover)` block:
-   ```css
-   li[data-tech="postgresql"] {
-     cursor: url('data:image/svg+xml;utf8,...') 24 24, pointer !important;
-   }
-   ```
+## Before you publish a change
+
+`npm test`, `npm run lint` and `npm run build` should all pass. No automated test looks at the page in a browser, so also check by eye:
+
+- a phone and a laptop window
+- with the system setting "reduce motion" switched on
+- with the keyboard only
+- without 3D

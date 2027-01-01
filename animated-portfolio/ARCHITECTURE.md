@@ -1,76 +1,127 @@
-# Technical Architecture & Engineering Specifications
+# How the app works
 
-This document outlines the architectural patterns, state lifecycles, and physics-based interaction models implemented within the **Animated Portfolio** application.
+For developers who want to read the code or change more than a text. Paths start in `animated-portfolio/`.
 
----
+## The idea
 
-## 1. System Architecture Overview
+Three objects stand for three web apps: a printed page for Document Analyzer, a theatre seat for Seat booking and a graphics card for the computer shop. They stand together at the top, and each one comes back in its own section, where you can try the hard part of that app.
+
+Yellow marks an answer or something you chose: a sentence under the marker, your seat, a part that fits. Everything else gets its colour from paper, velvet or metal.
+
+## Who does what
 
 ```mermaid
-graph TD
-    A[main.jsx: StrictMode Root] --> B[App.jsx]
-    B --> C[Lenis Smooth Scroll Engine]
-    B --> D[Preloader.jsx: Cinematic System Bootstrap]
-    B --> E[Navbar.jsx: Floating Glass HUD with Live IST Clock]
-    B --> F[Hero.jsx: Monumental Headline & Engineering Telemetry]
-    B --> G[Projects.jsx: Interactive Bento Work Showcase]
-    B --> H[Skills.jsx: Categorized Capability Matrix]
-    B --> I[Terminal.jsx: In-Browser Live Interactive Shell]
-    B --> J[Footer.jsx: 1-Click Copy & Direct Communication Grid]
-
-    D -- onComplete callback --> B
-    B -- Unlock scroll: lenis.start --> C
+flowchart LR
+  data["src/data.js<br/>all content"] --> components
+  lib["src/lib<br/>rules, geometry, scrolling"] --> components["src/components<br/>React sections"]
+  components <--> link["src/stage/link.js<br/>small stores"]
+  link <--> stage["src/stage<br/>3D scenes"]
+  lib --> stage
 ```
 
----
+| Folder | What belongs there |
+| :--- | :--- |
+| `src/components/` | One file for each section, and the parts they share: `Kinetic` (large letters), `Pen` (the marker), `Fact`, `Nav`, `Preloader`, `Stage` |
+| `src/lib/` | Rules, geometry and helpers. The logic is kept apart from the browser where possible, so that it can be tested |
+| `src/stage/` | Everything that uses Three.js. There is no React in this folder |
+| `tests/` | Unit tests for `src/lib` |
 
-## 2. Component Design & Capabilities
+React and the 3D scenes never call each other. They share small stores (`src/lib/store.js`), which React reads with `useStore` and the scenes with `subscribe`:
 
-### 2.1 The Floating HUD Capsule (`src/components/Navbar.jsx`)
-- Fixed floating glassmorphism capsule with active directional scroll awareness.
-- **Live IST Clock**: An active `Intl.DateTimeFormat` timer running on an isolated tick interval with zero parent re-renders.
-- **Availability Beacon**: Live pulse indicator displaying project availability.
-- **Anchor Jumping**: Native element scrolling intercepted by Lenis for uniform smooth scrolling.
+| Store in `link.js` | What it says |
+| :--- | :--- |
+| `stage` | whether 3D is loading, ready or off |
+| `opening` | whether the objects may fall, and which one is under the pointer |
+| `flight` | whether the flying page has landed on the real one |
+| `hall` | the seats, yours, the time left, and the requests |
+| `bench` | how many parts are in, which option each one uses, and what doesn't fit |
+| `closing`, `wind` | when the paper plane starts, and where it is above the address |
 
-### 2.2 Monumental Architectural Hero (`src/components/Hero.jsx`)
-- Eliminates generic AI tropes (centered 3-line headline with glowing green radial blobs).
-- Features full-width typography (`clamp(3.5rem, 11vw, 10rem)`) commanding screen space.
-- Real engineering telemetry:
-  - Precise geographical coordinates (`22.30° N, 73.18° E`)
-  - Direct email 1-click clipboard copy with visual feedback toast
-  - Subtitle focused on real-world engineering (distributed systems, RAG, concurrency).
+`link.js` must not import Three.js. The browser loads it with the first file, and the 3D code comes later.
 
-### 2.3 Interactive Bento Work Showcase (`src/components/Projects.jsx`)
-- **Card 1: AI Document Analyzer (8 Columns)**
-  - Embedded real video demo player with HUD status tag.
-  - Architecture breakdown: Semantic chunking with sliding windows, Pinecone cosine similarity, and Gemini multimodal synthesis.
-  - Query latency benchmark: `<120ms Vector Retrieval`.
-- **Card 2: Seat Reservation Engine (4 Columns)**
-  - **Live Concurrency Simulator**: Visitors click seats to trigger simulated atomic WebSocket locking, handling concurrent conflict rejection in real time.
-- **Card 3: AMS Hardware Configurator (12 Columns)**
-  - **Interactive Dependency Graph Calculator**: Dynamically calculates system power draw (TDP) across selected GPUs and validates socket constraints.
+## From loading to the first scroll
 
-### 2.4 Engineering Capability Matrix (`src/components/Skills.jsx`)
-- Replaces the meaningless spinning text marquee with a categorized, tabbed technical matrix:
-  - `01. Core Architecture & Frontend` (React 19, TypeScript, Tailwind v4, GSAP)
-  - `02. Backend Systems & Real-Time` (Python, FastAPI, Node.js, WebSockets)
-  - `03. Applied AI & Data Infrastructure` (Gemini SDK, Pinecone, MongoDB)
-  - `04. Engineering Practices & Tooling` (Vite 8, Git, Linux, ESLint 10)
-- Each item displays proficiency tier and real-world implementation notes.
+1. `main.jsx` waits for the main font, but not longer than a second. This way the large name is laid out only once.
+2. `App.jsx` creates Lenis and stops it at once, so the page can't scroll yet.
+3. `Stage.jsx` loads the 3D code. The stroke behind the name shows how far it is: fonts, code, first picture.
+4. When the first picture is there, or after five seconds, `Preloader.jsx` calls `onReveal`. The letters stand up and the objects fall in.
+5. Then it calls `onComplete`. `App.jsx` starts Lenis and goes to the section in the address, if there is one.
+6. The other three scenes are built while the browser has nothing else to do, the nearest one first.
 
-### 2.5 In-Browser Interactive Terminal (`src/components/Terminal.jsx`)
-- A real interactive shell widget equipped with developer commands (`whoami`, `skills`, `projects`, `status`, `contact`, `clear`).
-- Supports both keyboard typing and 1-click quick-action pills for mobile/touch usability.
+## One canvas for the whole page
 
-### 2.6 High-Impact Footer (`src/components/Footer.jsx`)
-- Monumental call to action with 1-click email copy.
-- Direct repository links (GitHub, LinkedIn, Resume PDF).
-- Smooth scroll-to-top trigger.
+`Stage.jsx` renders one transparent canvas, and `stage.js` moves it along with the scroll position. Every scene belongs to an element with `data-stage`. `aim()` sets the scene's camera so that the scene sits exactly where that element is, in any window size.
 
----
+GSAP's ticker drives everything: Lenis, the animations and the drawing. A frame is only drawn when a scene has changed or the page has moved. If drawing can't keep up, the resolution goes down a little.
 
-## 3. Styling & Cursor Engine (`src/index.css`)
+The canvas lies between the large letters and the other words:
 
-- Native CSS SVG data-URI cursors for zero-lag pointer tracking.
-- Tailwind CSS v4 `@theme` tokens for typography (`Space Grotesk`, `JetBrains Mono`, `Syne`).
-- Subtle engineering grid patterns (`.bg-grid-pattern`) and glassmorphic panels (`.glass-panel`).
+| `z-index` | Layer |
+| :--- | :--- |
+| none | the colour of each section |
+| 5 | strokes of the marker that belongs to the whole page |
+| 10 | large letters |
+| 15 | the panel under the computer, on phones and tablets |
+| 20 | the 3D canvas |
+| 30 | words and controls |
+| 50 | the pen |
+| 60 | the menu |
+| 70 | the small "Ask this page" bar |
+| 100 | the skip link |
+
+In the contact section all words are at 10, because the paper plane flies over them.
+
+### Getting a scene ready
+
+A graphics card can need half a second for one new shader. The page would stand still for that long, just when the scene comes into view. So `prepare.js` does two things beforehand. It compiles the shaders, one material at a time. Then it draws every material once into a single pixel outside the window.
+
+The functions that build a scene get `pause`. Call `await pause()` between two heavy steps when you add something.
+
+A scene can also have a `start()`. It is called when the scene can be seen for the first time, and only then should it read its store and begin to move. Somebody who jumps straight to a section arrives before its scene is ready, and would otherwise miss the entrance.
+
+If the browser takes the graphics card away, the page shows still pictures after 1.5 seconds. It goes back to 3D when the card returns.
+
+## The sections
+
+**Document Analyzer.** `Pen.jsx` marks lines of text. `mark()` returns a GSAP timeline, so words and strokes follow each other in the right order. `strokes.js` finds the lines and draws a slightly uneven stroke over each one. On large windows the page from the top flies here as you scroll: `sheet.js` measures every line of the real page, and `page.js` prints them on the 3D one, so nobody sees them swap.
+
+**Seat booking.** `holds.js` has the same rule as the app's server, `SET hold:seat:C4 <visitor> NX EX 300`. `theatre.js` adds simulated visitors and the race. Between your own windows nothing is simulated: `windowLock.js` asks the browser for a lock with the Web Locks API. The browser frees it when the window closes.
+
+**Computer shop.** `fit.js` compares the parts that are in the cabinet and returns one sentence for each one that doesn't fit. `workshop.js` only shows the result: a part clicks into place, or it stops short and turns red. Scrolling decides which part is next, but every part plays its whole move.
+
+**Tools.** `breakLines` in `letters.js` weighs every possible way to break the list into lines, so that all lines fill the width and the last one isn't shorter.
+
+**Ask this page.** `ask.js` compares the words of a question with the sentences in `facts`. Rare words count for more, and words with the same meaning count as one. If nothing fits well enough, it says so. `asking.js` then scrolls to the sentence, and the pen marks it.
+
+**Contact.** `fold.js` folds the page into a paper plane, the way real paper would: every piece turns around its crease and keeps its shape. Print comes off where the paper is creased, so `plane.js` prepares one print for each fold before anything moves, and then only switches between them. While the plane flies over the address, `wind` tells the letters to duck.
+
+## Letters that fill the line
+
+The font has a width axis from 75 to 125. `letters.js` measures each letter at three widths and then finds a setting for every letter, so that the line is exactly as wide as the page. If one letter grows, the others make room.
+
+Two things keep this quick. Letters are placed and scaled with transforms, so the browser doesn't lay out the page again. And only every second font width is used, because each new one costs about a millisecond. A stretch of less than three percent makes up for the difference.
+
+## Scrolling
+
+Lenis smooths the mouse wheel, and there is only one instance, in `App.jsx`. It keeps writing its own position for a second or two after a turn of the wheel. A jump that starts in that time is cancelled, also one that uses `scrollIntoView`. So every jump goes through `src/lib/scroll.js`:
+
+- `jump(target)` ends the scroll that is under way, then goes to an element or a position.
+- `goTo(id)` goes to a section, puts it into the address and moves the keyboard focus there.
+- `followLink` is the click handler for links to a place on this page.
+- `followHistory()` makes the browser's Back button return to where you were.
+
+## When something is missing
+
+| Missing | What happens |
+| :--- | :--- |
+| 3D (no WebGL, or the code doesn't load) | Still pictures. The seats become a grid of buttons |
+| Motion (the visitor prefers less) | Everything stands in its final place, and choices still work |
+| A mouse | All controls work with the keyboard. The hall has a hidden grid of seat buttons for the arrow keys |
+| A fast connection | The page opens after five seconds at the latest, and 3D follows |
+| Web Locks | The seat demo works in one window only |
+| The right to copy | The page says so and shows the address |
+| JavaScript | A short text with the resume and the email address |
+
+## Tests
+
+`npm test` covers the logic in `src/lib`: the seat rule and the race, the parts, the questions, the letters and the paper plane. No test opens a browser, so look at visible changes yourself. The [README](README.md#before-you-publish-a-change) has a short list.

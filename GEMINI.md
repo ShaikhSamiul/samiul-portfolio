@@ -1,55 +1,73 @@
 # GEMINI.md — Ground Truth & Anti-Hallucination Guidelines
 
-This document serves as the absolute source of truth for all AI coding assistants operating within this repository. It defines the project architecture, exact tech stack, component contracts, animation lifecycles, and strict rules to prevent hallucinations.
+This document is the source of truth for all AI coding assistants in this repository. It says what the project is, how it is built and which rules keep it correct. If this document and the code disagree, the code is right: correct the document.
 
 ---
 
 ## 1. Project Overview & Identity
 
-- **Project**: Samiul Shaikh's Personal Developer Portfolio
-- **Owner**: Samiul Shaikh (Software & Full Stack Developer)
+- **Project**: Samiul Shaikh's personal developer portfolio
+- **Owner**: Samiul Shaikh (full-stack developer and MCA student)
 - **Email**: `shaikhsamiul2005@gmail.com`
 - **GitHub**: [github.com/ShaikhSamiul](https://github.com/ShaikhSamiul)
 - **LinkedIn**: [linkedin.com/in/shaikh-samiul-31a854271/](https://www.linkedin.com/in/shaikh-samiul-31a854271/)
 - **Repository**: `https://github.com/ShaikhSamiul/samiul-portfolio.git`
-- **Design Aesthetic**: High-craft Architectural Dark Bento & Kinetic Engineering. Deep Obsidian canvas (`#09090b`), crisp hairline borders (`border-white/10`), Space Grotesk + JetBrains Mono typography, custom zero-lag SVG HUD cursors.
+
+### The look
+
+- Hard sunlight on coloured paper. Each section has its own ground: `sky`, `wine`, `mint`, `paper` or `marker`.
+- Three objects stand for three apps: a printed page, a theatre seat and a graphics card.
+- Yellow (`--color-marker`) marks an answer or something the visitor chose. Do not use it as decoration.
+- Letters are large, heavy and condensed, and they fill the full width. The font is "Portfolio Sans".
+- Every animation shows something that happens: a part clicks in, a pen marks a line, a seat folds down. Nothing fades in just because it came into view.
+- The owner does not want the page to look AI-made. Stay away from dark pages with neon glow, glass panels, purple gradients, grids of equal cards, badges, numbered sections, small uppercase labels above headings, and technical-looking data that nobody measured.
 
 ---
 
 ## 2. Directory & Workspace Structure
 
 ```
-Portfolio/                                   # Workspace root & Git repository
-├── .git/                                    # Git VCS directory (branch: main)
-├── GEMINI.md                                # Root agent context & rules (this file)
-├── AGENTS.md                                # Universal agent instruction spec
-├── README.md                                # Root repository guide
-└── animated-portfolio/                      # Vite + React application directory
-    ├── package.json                         # Dependencies & npm scripts
-    ├── vite.config.js                       # Vite 8 config (react + tailwindcss vite plugin)
-    ├── eslint.config.js                     # ESLint 10 flat configuration
-    ├── index.html                           # App entry point (Space Grotesk font)
-    ├── README.md                            # Application setup & developer guide
-    ├── ARCHITECTURE.md                      # Detailed technical architecture & animation specs
+Portfolio/                         # Workspace root & Git repository
+├── GEMINI.md                      # This file
+├── AGENTS.md                      # Rules for code and style
+├── README.md                      # For visitors of the repository
+└── animated-portfolio/            # Vite + React application
+    ├── package.json               # Dependencies & npm scripts
+    ├── vite.config.js             # React, Tailwind, and tags for search engines and link previews
+    ├── eslint.config.js           # ESLint 10 flat configuration
+    ├── index.html                 # Entry point, description, text for browsers without JavaScript
+    ├── README.md                  # How to run it and change the content
+    ├── ARCHITECTURE.md            # How the code works
+    ├── GEMINI.md                  # Short rules for this folder
     ├── public/
-    │   ├── favicon.svg                      # Site favicon
-    │   ├── icons.svg                        # SVG symbol sheet
-    │   ├── resume.pdf                       # Downloadable/viewable resume
-    │   └── videos/
-    │       └── doc-analyzer.mkv             # Project preview video
+    │   ├── favicon.svg, apple-touch-icon.png, social.jpg
+    │   ├── resume.pdf
+    │   └── stills/                # The pen, and pictures for browsers without 3D
+    ├── tests/                     # Unit tests (node --test)
     └── src/
-        ├── main.jsx                         # React root bootstrap (StrictMode)
-        ├── App.jsx                          # Root layout, Lenis setup, Preloader orchestration
-        ├── index.css                        # Global CSS, Tailwind v4 @theme, Custom SVG cursors
-        ├── data.js                          # Telemetry, Bento projects & skills matrix data
-        └── components/
-            ├── Preloader.jsx                # Cinematic system bootstrap sequence
-            ├── Navbar.jsx                   # Floating glass HUD with live IST clock
-            ├── Hero.jsx                     # Monumental typography & engineering telemetry
-            ├── Projects.jsx                 # Interactive Bento Work Showcase
-            ├── Skills.jsx                   # Categorized Architecture & Capabilities Matrix
-            ├── Terminal.jsx                 # In-Browser Live Interactive Shell
-            └── Footer.jsx                   # 1-Click Copy & Direct Communication Grid
+        ├── main.jsx               # Waits for the font, then renders
+        ├── App.jsx                # Lenis, the preloader lock, the order of the sections
+        ├── index.css              # Tailwind v4 @theme, all styles, custom cursors
+        ├── data.js                # People, projects, parts, tools and facts
+        ├── fonts/                 # Two small fonts and their licenses
+        ├── components/
+        │   ├── Preloader.jsx      # A pen stroke behind the name that shows real progress
+        │   ├── Nav.jsx            # Menu that takes the colour of the section behind it
+        │   ├── Opening.jsx        # The name and the three objects
+        │   ├── Work.jsx           # One sentence that leads to the three apps
+        │   ├── DocumentAnalyzer.jsx
+        │   ├── SeatBooking.jsx
+        │   ├── ComputerShop.jsx
+        │   ├── Tools.jsx          # A wall of tools and what each project uses them for
+        │   ├── About.jsx          # Education along a ruler
+        │   ├── Ask.jsx            # "Ask this page": the section and the small bar
+        │   ├── Contact.jsx        # The address and the paper plane
+        │   ├── Kinetic.jsx        # Large letters that fill the line
+        │   ├── Pen.jsx            # The marker and its strokes
+        │   ├── Fact.jsx           # A sentence that "Ask this page" can find
+        │   └── Stage.jsx          # The canvas
+        ├── lib/                   # Rules, geometry, scrolling, stores
+        └── stage/                 # Everything that uses Three.js
 ```
 
 ---
@@ -57,35 +75,49 @@ Portfolio/                                   # Workspace root & Git repository
 ## 3. Strict Anti-Hallucination Rules
 
 ### Rule 1: No Routing / Multi-Page Hallucinations
-- **This is a Single Page Application (SPA)**.
-- There is **NO** `react-router`, `wouter`, `next.js`, or client-side router installed.
-- Navigation relies purely on HTML section IDs and Lenis-compatible smooth scroll:
-  - `#top` -> `Hero.jsx`
-  - `#work` -> `Projects.jsx`
-  - `#radar` -> `Skills.jsx`
-  - `#terminal` -> `Terminal.jsx`
-  - `#contact` -> `Footer.jsx`
+- **This is a Single Page Application (SPA)**. There is **NO** `react-router`, `wouter`, `next.js` or other router installed.
+- Navigation uses section IDs and the helpers in `src/lib/scroll.js`:
+  - `#top` -> `Opening.jsx`
+  - `#work` -> `Work.jsx`
+  - `#document-analyzer` -> `DocumentAnalyzer.jsx`
+  - `#seat-booking` -> `SeatBooking.jsx`
+  - `#computer-shop` -> `ComputerShop.jsx`
+  - `#tools` -> `Tools.jsx`
+  - `#about` -> `About.jsx`
+  - `#ask` -> `Ask.jsx`
+  - `#contact` -> `Contact.jsx`
 - Do not create multi-page routes or import router hooks.
 
 ### Rule 2: Tailwind CSS v4 (NOT v3)
 - The project runs **Tailwind CSS v4** (`@tailwindcss/vite` and `tailwindcss` `^4.2.4`).
 - **NO `tailwind.config.js` or `postcss.config.js` exists**. Do not attempt to create or read them.
-- Configuration is handled in `src/index.css` via `@import "tailwindcss";` and `@theme { ... }`.
-- Syntax differences to observe strictly:
-  - Modern linear gradients use `bg-linear-to-r` or `bg-gradient-to-r` via v4 rules.
-  - Font families are registered via `@theme { --font-space: ...; --font-mono: ...; --font-syne: ...; }`.
+- Configuration is in `src/index.css` via `@import "tailwindcss";` and `@theme { ... }`.
+- Linear gradients use `bg-linear-to-r`, not `bg-gradient-to-r`.
+- Fonts are registered in `@theme` as `--font-sans`, `--font-serif` and `--font-mono`. No font is loaded from another website.
 
-### Rule 3: `App.css` Has Been Removed
-- `src/App.css` was leftover boilerplate from Vite template and has been permanently deleted.
-- All styles live strictly in `src/index.css` and Tailwind utility classes.
+### Rule 3: No `App.css`
+- All styles are in `src/index.css` and Tailwind utility classes. `src/App.css` does not exist.
 
 ### Rule 4: Lenis + GSAP Scroll Synchronization
-- Smooth scrolling is managed by `@studio-freight/lenis`.
+- Smooth scrolling is managed by `lenis`. The old package `@studio-freight/lenis` is gone.
+- There is one Lenis instance, in `App.jsx`. It runs in GSAP's ticker, together with the 3D scenes.
+- Lenis does **not** intercept `scrollIntoView`. Use `jump`, `goTo` or `followLink` from `src/lib/scroll.js`.
 - **Preloader Lock Lifecycle**:
-  1. `App.jsx` initializes Lenis and calls `lenis.stop()` immediately to prevent user scrolling during the preloader.
-  2. `Preloader.jsx` runs GSAP counter and curtain lift.
-  3. On completion, `Preloader` fires `onComplete()` callback.
-  4. `App.jsx` sets `isLoading = false` and calls `lenisRef.current.start()` to re-enable scrolling.
+  1. `App.jsx` creates Lenis and calls `stop()` at once, so nobody can scroll yet.
+  2. `Preloader.jsx` shows the real progress of fonts, 3D code and the first picture. It waits five seconds at most.
+  3. It calls `onReveal`, and the entrance starts. Then it calls `onComplete`.
+  4. `App.jsx` sets `loading` to `false`, calls `start()` and goes to the section in the address, if there is one.
+
+### Rule 5: Only True Claims
+- Everything the page says must be true and possible to check. Do not invent numbers, years of experience, skill levels, customers or awards.
+- The saved answers and the handbook text in `data.js` are word for word from the real app. Do not rewrite them.
+- Say so when something is simulated, as the seat section does with its other visitors.
+- The first version of the computer shop was built by two people. The page says that, and it has to stay.
+
+### Rule 6: 3D Stays in `src/stage/`
+- Every object is drawn by code. There are no model files and no texture downloads.
+- React and the scenes only share the stores in `src/stage/link.js`, which must not import Three.js.
+- The page has to work without 3D and with reduced motion. Check both after a change.
 
 ---
 
@@ -94,18 +126,11 @@ Portfolio/                                   # Workspace root & Git repository
 Always execute npm commands inside the `animated-portfolio/` directory:
 
 ```bash
-# Navigate to the app directory
 cd "animated-portfolio"
 
-# Start Vite dev server
-npm run dev
-
-# Production build (outputs to dist/)
-npm run build
-
-# Run ESLint validation
-npm run lint
-
-# Preview production build locally
-npm run preview
+npm run dev       # Vite dev server
+npm test          # Unit tests
+npm run lint      # ESLint
+npm run build     # Production build (outputs to dist/)
+npm run preview   # Shows the production build
 ```
