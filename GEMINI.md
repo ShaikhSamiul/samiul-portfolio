@@ -117,7 +117,7 @@ Portfolio/                         # Workspace root & Git repository
 - Everything the page says must be true and possible to check. Do not invent numbers, years of experience, skill levels, customers or awards.
 - The saved answers and the handbook text in `data.js` are word for word from the real app. Do not rewrite them.
 - Say so when something is simulated, as the seat section does with its other visitors.
-- The first version of the computer shop was built by two people. The page says that, and it has to stay.
+- Two people built the computer shop in 2025, and the owner rebuilt it alone. The page says so, and that has to stay.
 
 ### Rule 6: 3D Stays in `src/stage/`
 - Every object is drawn by code. There are no model files and no texture downloads.

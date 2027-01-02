@@ -32,7 +32,7 @@ test('Tab reaches everything, from the menu to the last link', async ({ page, br
   const expected = [
     'Skip to my work', 'Work', 'Tools', 'About', 'Contact', 'Resume', 'See my work', 'Open my resume',
     ...savedAnswers.map(({ question }) => question), 'Open Document Analyzer',
-    'Race for a seat', 'Open Seat booking', 'Open a second window', 'Open the first version',
+    'Race for a seat', 'Open Seat booking', 'Open a second window', 'Open the computer shop',
     'Your question', 'Find the answer', 'Write an email', 'Copy the address', 'See my GitHub', 'LinkedIn', 'Back to the top',
   ];
   let reached = 0;

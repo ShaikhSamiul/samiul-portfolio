@@ -42,7 +42,6 @@ Names, links, facts, parts and tools are in [src/data.js](src/data.js). The head
 | :--- | :--- |
 | You find a job, or look for something else | `facts.role`, and the heading in `Contact.jsx` |
 | Your grade changes, or you finish your degree | `facts.who`, `facts.mca`, and the description and `noscript` text in `index.html` |
-| The rebuilt computer shop goes online | its `liveUrl` and `facts.rebuild` in `data.js`, and the last paragraphs and button in `ComputerShop.jsx` |
 | Document Analyzer gets more tests | the number in `facts.tests` |
 | 2028 | `LAST` in `About.jsx`, the last year on the ruler |
 

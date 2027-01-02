@@ -26,7 +26,7 @@ test('questions in other words still arrive', () => {
     'github': 'code',
     'Show me your CV': 'resume',
     'Where is your résumé?': 'resume',
-    'is the new shop finished yet': 'rebuild',
+    'is the shop online yet': 'online',
     'do you know c++': 'strengths',
     'How was this site made?': 'made',
     'where in India are you?': 'who',

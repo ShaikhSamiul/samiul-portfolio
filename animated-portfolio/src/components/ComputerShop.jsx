@@ -99,11 +99,11 @@ export default function ComputerShop() {
         </div>
       </div>
       <div className="shop-facts gutter">
-        <p className="title max-w-[20ch] text-[clamp(1.75rem,3vw,2.75rem)]!"><Fact id="team">{facts.team.text}</Fact> Now I’m rebuilding the shop so that it <span className="mark mark-swipe key-words">checks the parts for you.</span></p>
+        <p className="title max-w-[20ch] text-[clamp(1.75rem,3vw,2.75rem)]!"><Fact id="team">{facts.team.text}</Fact> Since then I’ve rebuilt it, and now it <span className="mark mark-swipe key-words">checks the parts for you.</span></p>
         <div className="grid content-start gap-5">
-          <p className="lead"><Fact id="rebuild">{facts.rebuild.text}</Fact> It has React and TypeScript in front, Express and MongoDB behind, and a separate panel where staff manage products, orders and repairs.</p>
+          <p className="lead"><Fact id="online">{facts.online.text}</Fact> It’s built with Next.js, TypeScript and Postgres, and it has an admin where staff pack orders, change prices and answer repair requests.</p>
           <p className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            <a href={liveUrl} target="_blank" rel="noreferrer" className="button">Open the first version</a>
+            <a href={liveUrl} target="_blank" rel="noreferrer" className="button">Open the computer shop</a>
             <a href={githubUrl} target="_blank" rel="noreferrer" className="link">Read its code</a>
           </p>
         </div>
