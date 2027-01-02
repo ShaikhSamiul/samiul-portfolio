@@ -54,6 +54,19 @@ test('a question leads to its sentence, and Back returns', async ({ page, visit 
   await expect.poll(() => scrolled(page)).toBe(0);
 });
 
+test('whoever types on right away does not lose a letter', async ({ page, visit }) => {
+  await visit();
+  const field = page.locator('#quick-question');
+  /** All keys at once, so most of them come before the browser draws its next picture. */
+  const type = (first, text) => Promise.all([first, ...text].map((key) => page.keyboard.press(key)));
+  await type('/', 'redis');
+  await expect(field).toHaveValue('redis');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Ask again' }).focus();
+  await type('Enter', 'mca');
+  await expect(field).toHaveValue('mca');
+});
+
 test('arrow keys move between the seats, and Enter takes one', async ({ page, visit }) => {
   await visit('#seat-booking');
   const seat = page.locator('[data-seat]:focus');

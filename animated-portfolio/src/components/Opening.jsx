@@ -14,14 +14,14 @@ export default function Opening({ children }) {
   const hovered = useStore(opening, (state) => state.hovered);
   const status = useStore(stage, (state) => state.status);
 
-  // Who I am can be read right away. The buttons follow when the page can scroll.
+  // Who I am can be read right away. The buttons follow when the page can scroll. Until then they are only see-through, so the Tab key finds them already.
   useGSAP(() => {
     if (reducedMotion()) return;
     gsap.from('.lead', { autoAlpha: 0, y: 18, duration: 0.7, ease: 'power3.out' });
-    gsap.set('.arrive', { autoAlpha: 0, y: 18 });
+    gsap.set('.arrive', { opacity: 0, y: 18 });
   }, { scope: root });
   useGSAP(() => {
-    if (raised && !reducedMotion()) gsap.to('.arrive', { autoAlpha: 1, y: 0, duration: 0.7, delay: 0.6, ease: 'power3.out' });
+    if (raised && !reducedMotion()) gsap.to('.arrive', { opacity: 1, y: 0, duration: 0.7, delay: 0.6, ease: 'power3.out' });
   }, { scope: root, dependencies: [raised] });
 
   const open = () => {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { facts, person, suggestions } from '../data.js';
@@ -85,8 +86,9 @@ export function AskBar({ frame }) {
       if (event.key === 'Escape' && asking.get().open) { closeAsking(); return; }
       if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) || event.target.isContentEditable) return;
       event.preventDefault();
-      openAsking();
-      requestAnimationFrame(() => field.current?.focus({ preventScroll: true }));
+      // The field is ready before this event is over. Whoever types on right away doesn't lose a letter.
+      flushSync(openAsking);
+      field.current?.focus({ preventScroll: true });
     };
     window.addEventListener('keydown', keys);
     return () => window.removeEventListener('keydown', keys);
@@ -99,9 +101,8 @@ export function AskBar({ frame }) {
   }, [frame]);
 
   const again = () => {
-    asking.set({ found: null });
-    setQuestion('');
-    requestAnimationFrame(() => field.current?.focus({ preventScroll: true }));
+    flushSync(() => { asking.set({ found: null }); setQuestion(''); });
+    field.current?.focus({ preventScroll: true });
   };
 
   return (
