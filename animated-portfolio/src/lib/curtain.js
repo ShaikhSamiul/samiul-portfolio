@@ -21,6 +21,12 @@ export const isWaiting = (place) => place > CHANGE;
  */
 export function swing(hem, pull, seconds, most) {
   const goal = -most * Math.tanh((pull * 0.16) / most), stiff = 5.4, loss = 0.3;
-  const speed = hem.speed + (stiff * stiff * (goal - hem.at) - 2 * loss * stiff * hem.speed) * seconds;
-  return { at: hem.at + speed * seconds, speed };
+  let { at, speed } = hem;
+  // In one long step it would swing higher and higher, so a slow computer takes several short ones.
+  for (let left = seconds; left > 1e-6; left -= 0.05) {
+    const step = Math.min(left, 0.05);
+    speed += (stiff * stiff * (goal - at) - 2 * loss * stiff * speed) * step;
+    at += speed * step;
+  }
+  return { at, speed };
 }

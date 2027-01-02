@@ -10,7 +10,8 @@ export default defineConfig({
   forbidOnly: Boolean(env.CI),
   // GitHub's computers have no graphics card, so 3D is slow there. One bad moment should not fail the whole run.
   retries: env.CI ? 1 : 0,
-  timeout: 90_000,
+  // Some checks walk through the whole page. Without a graphics card that takes more than a minute.
+  timeout: 180_000,
   expect: { timeout: 20_000 },
   reporter: env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL: address, viewport: { width: 1440, height: 900 }, trace: env.CI ? 'on-first-retry' : 'retain-on-failure' },

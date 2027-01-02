@@ -46,8 +46,19 @@ test('the hem comes after the rail, swings on and comes to rest', () => {
 });
 
 test('the hem stays near the rail, no matter how fast that is or how slow the computer', () => {
-  for (const seconds of [1 / 240, 1 / 60, 1 / 20]) for (const pull of [30, -400]) {
+  for (const seconds of [1 / 240, 1 / 60, 1 / 20, 1 / 3, 1]) for (const pull of [30, -400]) {
     let hem = { at: 0, speed: 0 };
     for (let i = 0; i < 200; i += 1) { hem = swing(hem, pull, seconds, 2); assert.ok(Math.abs(hem.at) < 3.5, `${hem.at} with steps of ${seconds}`); }
   }
+});
+
+test('on a slow computer, the hem comes to rest just as soon', () => {
+  const restsAfter = (seconds) => {
+    let hem = { at: 1.8, speed: 0 }, time = 0, last = 0;
+    for (; time < 6; time += seconds) { hem = swing(hem, 0, seconds, 2); if (Math.abs(hem.at) + Math.abs(hem.speed) > 0.1) last = time; }
+    return last;
+  };
+  const usual = restsAfter(1 / 60);
+  assert.ok(usual > 1, 'it swings for a while');
+  for (const seconds of [1 / 20, 1 / 5, 1 / 2, 1]) assert.ok(restsAfter(seconds) < usual + seconds + 0.4, `after ${restsAfter(seconds)} s with ${seconds} s from picture to picture, and usually after ${usual} s`);
 });

@@ -139,7 +139,8 @@ export async function createCurtain({ size, aim }) {
     // It doesn't start before the seats are out of view, because it can't be in front of them and behind their words.
     const closed = Math.max(state.cover, closedAt(place, clamp((top - stay.getBoundingClientRect().bottom) / tall, 0.05, 0.42)) * state.there);
     if (closed !== state.closed) { state.closed = closed; changed = true; }
-    const shown = closed > 0.002 || Math.abs(hem.at) > 0.03;
+    // Once the rail is open, the hem can't swing into view any more when it swings less than this.
+    const shown = closed > 0.002 || Math.abs(hem.at) > 0.2;
     curtain.set({ waiting, shown });
     return shown;
   };

@@ -122,7 +122,9 @@ export async function createStage(canvas, { theatre }) {
   let lastScroll = -1, drew = false, lastDrawn = 0, raised = false;
   const draw = (_, delta) => {
     if (disposed || document.hidden) return;
-    const seconds = Math.min(delta, 50) / 1000, scroll = window.scrollY;
+    // Scenes keep time, no matter how long a picture takes. Otherwise a slow computer would show everything in slow motion.
+    // After five seconds every movement is over, so nobody has to catch up on more when they come back to this tab.
+    const seconds = Math.min(delta, 5000) / 1000, scroll = window.scrollY;
     const active = [];
     for (const view of views) {
       const rect = view.frame?.() ?? view.element.getBoundingClientRect();

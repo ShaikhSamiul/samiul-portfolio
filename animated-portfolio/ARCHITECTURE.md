@@ -103,6 +103,8 @@ The functions that build a scene get `pause`. Call `await pause()` between two h
 
 A scene can also have a `start()`. It is called when the scene can be seen for the first time, and only then should it read its store and begin to move. Somebody who jumps straight to a section arrives before its scene is ready, and would otherwise miss the entrance.
 
+`update(seconds, rect)` runs before every picture. `seconds` is the time since the last one. On a slow computer that can be several seconds, so every movement must be able to take a step that long. Use `damp`, or split the step like `swing()` in `src/lib/curtain.js`.
+
 If the browser takes the graphics card away, the page shows still pictures after 1.5 seconds. It goes back to 3D when the card returns.
 
 ## The sections
@@ -144,6 +146,7 @@ Lenis smooths the mouse wheel, and there is only one instance, in `App.jsx`. It 
 | :--- | :--- |
 | 3D (no WebGL, or the code doesn't load) | Still pictures, and no curtain. The seats become a grid of buttons |
 | Motion (the visitor prefers less) | Everything stands in its final place, and choices still work. There is no curtain, and nothing to throw |
+| A graphics card | Many browsers still show 3D. There are fewer pictures, but every movement takes the same time |
 | A mouse | All controls work with the keyboard. The hall has a hidden grid of seat buttons for the arrow keys |
 | A fast connection | The page opens after five seconds at the latest, and 3D follows |
 | Web Locks | The seat demo works in one window only |
@@ -154,6 +157,6 @@ Lenis smooths the mouse wheel, and there is only one instance, in `App.jsx`. It 
 
 `npm test` covers the logic that works without a browser: the seat rule and the race, the parts, the questions, the letters, the light, the curtain, the pen's strokes, and how the paper plane folds and flies. It also checks that words stay readable on the ground at every hour.
 
-`npm run test:browser` opens the finished page in Chrome, Firefox and WebKit. It tries the demos, the curtain, the paper plane, the keyboard, the phone menu, links and the Back button, windows from 320 to 1920 pixels, and the page without 3D and with less motion. Every check opens the page with `visit()` from `tests/browser/page.js`, which waits until the page can be used and fails if the page reports an error.
+`npm run test:browser` opens the finished page in Chrome, Firefox and WebKit. It tries the demos, the curtain, the paper plane, the keyboard, the phone menu, links and the Back button, windows from 320 to 1920 pixels, and the page without 3D, with less motion and on a slow computer. Every check opens the page with `visit()` from `tests/browser/page.js`, which waits until the page can be used and fails if the page reports an error.
 
 Neither of them knows what looks good, so look at visible changes yourself. The [README](README.md#before-you-publish-a-change) has a short list.

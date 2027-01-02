@@ -32,9 +32,11 @@ test('shadows turn and grow in the course of the day', async ({ page, visit }) =
   const ground = () => page.locator('.daylight').evaluate((layer) => getComputedStyle(layer).backgroundColor);
   const early = await shadowOf('.sheet'), bright = await ground();
   await page.evaluate(() => document.getElementById('about').scrollIntoView());
-  await expect.poll(async () => (await shadowOf('.ruler'))[0]).toBeGreaterThan(early[0] * 2);
-  const late = await shadowOf('.ruler');
-  expect(late[1] / late[0], 'it points further to the right').toBeLessThan(early[1] / early[0]);
+  // Until the sun gets there, the ruler still has the shadow it started with.
+  await expect.poll(async () => {
+    const [right, down] = await shadowOf('.ruler');
+    return { longer: right > early[0] * 2, further: down / right < early[1] / early[0] };
+  }, 'the shadow is longer and points further to the right').toEqual({ longer: true, further: true });
   expect(await ground()).not.toBe(bright);
 });
 
@@ -53,6 +55,31 @@ test('the curtain closes after the hall and opens on the computer shop, in both 
       if (closed) await expect(page.locator('.nav')).toHaveAttribute('data-covered', 'true');
     });
   }
+});
+
+test.describe('on a slow computer', () => {
+  test.use({ pictureTime: 500 });
+
+  test('the curtain is out of the way just as soon', async ({ page, visit }) => {
+    await visit();
+    await needs3D(page);
+    await expect(shop(page)).toHaveClass(/is-waiting/, { timeout: 60_000 });
+    await walk(page, 'contact', 0.1);
+    await expect(shop(page)).not.toHaveClass(/is-waiting/);
+    // Somebody jumps back to the place right before the shop. The stage has to change there, so the curtain closes once and opens again.
+    await walk(page, 'computer-shop', 0.9);
+    // Without a graphics card, one picture of the cloth can take seconds. So this counts pictures.
+    const pictures = await shop(page).evaluate((room) => new Promise((done) => {
+      let count = 0;
+      const look = () => {
+        count += 1;
+        const open = room.classList.contains('is-waiting') && document.querySelector('.stage').style.zIndex !== '50';
+        if (open || count === 30) done(count); else requestAnimationFrame(look);
+      };
+      look();
+    }));
+    expect(pictures, 'pictures until the curtain is open again').toBeLessThan(15);
+  });
 });
 
 test('an answer behind the curtain is shown with the curtain open', async ({ page, visit }) => {
@@ -121,7 +148,7 @@ test.describe('the paper plane', () => {
     }).observe(handle, { attributeFilter: ['class'] }));
     await launch();
     await expect(plane).toHaveAttribute('data-left', 'true');
-    await expect(plane).toHaveClass(/is-resting/, { timeout: 40_000 });
+    await expect(plane).toHaveClass(/is-resting/);
   }
 
   test('flies and comes back, thrown with the keyboard', async ({ page }) => {
@@ -140,6 +167,15 @@ test.describe('the paper plane', () => {
     });
   });
 
+  test.describe('on a slow computer', () => {
+    test.use({ pictureTime: 500 });
+
+    test('comes back just as soon', async ({ page }) => {
+      await plane.focus();
+      await thereAndBack(() => page.keyboard.press('Enter'));
+    });
+  });
+
   test('takes you back to the top and becomes the page again', async ({ page }) => {
     await page.getByRole('link', { name: 'Back to the top' }).click();
     await expect.poll(() => scrolled(page)).toBe(0);
@@ -154,9 +190,11 @@ test.describe('the paper plane', () => {
     await page.mouse.move(700, 450);
     const end = await scrolled(page);
     await page.getByRole('link', { name: 'Back to the top' }).evaluate((link) => link.click());
-    await expect.poll(() => scrolled(page)).toBeLessThan(end - 300);
+    await page.waitForFunction((limit) => window.scrollY < limit, end - 300);
     await page.mouse.wheel(0, 120);
-    await expect.poll(() => inFront(page)).toBe(false);
+    // Nothing stays in front of the words. Only the curtain may, for somebody who happens to stop right there.
+    const curtain = () => page.locator('.nav').evaluate((nav) => nav.hasAttribute('data-covered'));
+    await expect.poll(async () => await inFront(page) && !await curtain()).toBe(false);
     const stopped = await scrolled(page);
     expect(stopped).toBeGreaterThan(0);
     await page.waitForTimeout(800);

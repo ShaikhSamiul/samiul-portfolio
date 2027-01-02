@@ -9,9 +9,15 @@ const ABOUT_GRAPHICS = /webgl|gpu|three\./i;
 const RESIZED_ITSELF = 'ResizeObserver loop completed with undelivered notifications.';
 
 export const test = base.extend({
+  /** Milliseconds from one picture to the next. A slow computer without a graphics card needs about 500. 0 means as fast as this one can. */
+  pictureTime: [0, { option: true }],
   /** Opens the page, or the section in `hash`, and waits until it can be used. Any error on the page fails the check. */
-  visit: async ({ page }, provide) => {
+  visit: async ({ page, pictureTime }, provide) => {
     const errors = [];
+    if (pictureTime) await page.addInitScript((time) => {
+      window.requestAnimationFrame = (draw) => setTimeout(() => draw(performance.now()), time);
+      window.cancelAnimationFrame = (id) => clearTimeout(id);
+    }, pictureTime);
     await provide(async (hash = '', tab = page) => {
       tab.on('pageerror', ({ message }) => { if (message !== RESIZED_ITSELF) errors.push(message); });
       tab.on('console', (message) => { if (message.type() === 'error' && !ABOUT_GRAPHICS.test(message.text())) errors.push(message.text()); });
