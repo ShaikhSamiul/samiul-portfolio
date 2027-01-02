@@ -11,6 +11,7 @@ A one-page portfolio. Three web apps I worked on each had one part that was hard
 - **Build a computer.** Eight parts go into the cabinet as you scroll. Choose one that doesn't belong, and the page tells you why it doesn't fit.
 - **See what each project uses.** Choose a project, and its tools are marked and explained.
 - **Ask the page itself.** Press `/` and ask "Where did you study?", for example. It scrolls to the sentence that answers you and marks it. It compares words, so there's no AI in this one.
+- **Throw a paper plane.** At the end, a printed page folds itself into a plane. Grab it and throw it, or let it fly ahead of you back to the top.
 
 ## How it's made
 
@@ -20,6 +21,7 @@ If you'd like to read some code, start with one of these files:
 
 - [letters.js](animated-portfolio/src/lib/letters.js) gives each letter its own width, so that a line always fills the page while its letters move.
 - [fold.js](animated-portfolio/src/lib/fold.js) folds a sheet of paper into a plane. A test checks that the paper never stretches.
+- [day.js](animated-portfolio/src/lib/day.js) makes the page one day long. While you scroll from noon to evening, every shadow turns, in the 3D scenes and on the flat page.
 - [windowLock.js](animated-portfolio/src/lib/windowLock.js) uses the browser's own locks, so two windows can't hold the same seat.
 - [stage.js](animated-portfolio/src/stage/stage.js) draws all 3D scenes into one canvas, and only when something changes.
 

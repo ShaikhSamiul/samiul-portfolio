@@ -169,6 +169,9 @@ const fibres = once(() => {
   return pile;
 });
 
+/** How bright the fibres are, as a picture that repeats. */
+export const pile = () => fibres().shade;
+
 export const velvet = (color, sheen, extra) => new MeshPhysicalMaterial({
   color, roughness: 1, specularIntensity: 0.12, sheen: 1, sheenRoughness: 0.42, sheenColor: new Color(sheen), map: fibres().shade, bumpMap: fibres().bump, bumpScale: 1.4, ...extra,
 });

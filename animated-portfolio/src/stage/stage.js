@@ -6,6 +6,7 @@ import { reducedMotion } from '../lib/scroll.js';
 import { opening, stage } from './link.js';
 import { createAuditorium } from './auditorium.js';
 import { createClosing } from './closing.js';
+import { createCurtain } from './curtain.js';
 import { createOpening } from './opening.js';
 import { createPreparer } from './prepare.js';
 import { createWorkshop } from './workshop.js';
@@ -118,15 +119,15 @@ export async function createStage(canvas, { theatre }) {
     watch.frames = watch.slow = 0;
   };
 
-  let lastScroll = -1, drew = false, lastDrawn = 0;
+  let lastScroll = -1, drew = false, lastDrawn = 0, raised = false;
   const draw = (_, delta) => {
     if (disposed || document.hidden) return;
     const seconds = Math.min(delta, 50) / 1000, scroll = window.scrollY;
     const active = [];
     for (const view of views) {
-      const rect = view.element.getBoundingClientRect();
-      const near = view.wanted ? view.wanted(rect, size) : rect.bottom > -size.top && rect.top < size.height + size.top && rect.width > 0;
-      if (!near) {
+      const rect = view.frame?.() ?? view.element.getBoundingClientRect();
+      const near = view.wanted ? view.wanted(rect, size, seconds) : rect.bottom > -size.top && rect.top < size.height + size.top && rect.width > 0;
+      if (!near || view.hidden) {
         if (view.rect) { view.rect = null; view.leave?.(); stale = true; }
         continue;
       }
@@ -136,7 +137,11 @@ export async function createStage(canvas, { theatre }) {
     }
     pointer.moved = false;
     if (!stale && scroll === lastScroll) { drew = false; return; }
-    if (drew) judge(delta);
+    // Usually the canvas lies behind the words. When something is in front of everything, so is the canvas.
+    const front = active.some((view) => view.front);
+    if (front !== raised) { raised = front; canvas.style.zIndex = front ? 50 : ''; }
+    if (front) active.sort((a, b) => Number(Boolean(a.front)) - Number(Boolean(b.front)));
+    if (drew && !front) judge(delta);
     drew = true;
     lastDrawn = performance.now();
     stale = false;
@@ -170,12 +175,18 @@ export async function createStage(canvas, { theatre }) {
 
   // The other scenes are built while the browser has nothing better to do, the nearest one first.
   // They wait until the objects at the top have landed, unless somebody is already on the way down.
-  const idle = () => new Promise((resolve) => {
+  // Small steps are done together, and there is less waiting once somebody scrolls. Otherwise they could overtake the work.
+  let resumed = 0;
+  const idle = () => (performance.now() - resumed < 5 ? null : new Promise((resolve) => {
     const next = window.requestIdleCallback ?? ((run) => setTimeout(run, 60));
     // Without a graphics card there is nothing to build with, so wait for it to come back.
-    const look = () => { if (renderer.getContext().isContextLost() && !disposed) setTimeout(look, 200); else resolve(); };
-    next(look, { timeout: 600 });
-  });
+    const look = () => {
+      if (renderer.getContext().isContextLost() && !disposed) { setTimeout(look, 200); return; }
+      resumed = performance.now();
+      resolve();
+    };
+    next(look, { timeout: window.scrollY > 40 ? 100 : 600 });
+  }));
   const calm = () => new Promise((resolve) => {
     const from = performance.now();
     const look = () => {
@@ -185,7 +196,7 @@ export async function createStage(canvas, { theatre }) {
     };
     look();
   });
-  const rest = [['hall', createAuditorium], ['bench', createWorkshop], ['closing', createClosing]];
+  const rest = [['hall', createAuditorium], ['curtain', createCurtain], ['bench', createWorkshop], ['closing', createClosing]];
   const away = ([name]) => {
     const rect = document.querySelector(`[data-stage="${name}"]`)?.getBoundingClientRect();
     return rect ? Math.max(0, rect.top - size.height, -rect.bottom) : Infinity;

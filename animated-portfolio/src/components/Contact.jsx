@@ -2,15 +2,23 @@ import { useRef, useState } from 'react';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { facts, person } from '../data.js';
-import { followLink } from '../lib/scroll.js';
+import { followLink, goTo } from '../lib/scroll.js';
 import { useStore } from '../lib/store.js';
 import { closing, stage, wind } from '../stage/link.js';
 import Fact from './Fact.jsx';
 import Kinetic from './Kinetic.jsx';
 
 const [NAME, HOST] = person.email.split('@');
-const lift = { onPointerEnter: () => closing.set({ ready: true }), onPointerLeave: () => closing.set({ ready: false }), onFocus: () => closing.set({ ready: true }), onBlur: () => closing.set({ ready: false }) };
+const ready = () => closing.set({ ready: true }), calm = () => closing.set({ ready: false });
+/** The plane lifts a little when you point at something that sends it away. A finger that has tapped there is gone again, so only the keyboard's focus counts. */
+const lift = { onPointerEnter: ready, onPointerLeave: calm, onFocus: ({ currentTarget }) => { if (currentTarget.matches(':focus-visible')) ready(); }, onBlur: calm };
 const send = () => closing.set((state) => ({ sent: state.sent + 1 }));
+/** The plane flies ahead to the top. If it isn't there right now, you go alone. */
+const goUp = (id) => {
+  if (!closing.get().resting) { goTo(id); return; }
+  closing.set({ trip: true });
+  goTo(id, { seconds: 2.7, onStop: () => closing.set({ trip: false }) });
+};
 
 function CopyButton() {
   const [state, setState] = useState('ready');
@@ -38,18 +46,25 @@ export default function Contact() {
   const root = useRef(null);
   const [raised, setRaised] = useState(false);
   const off = useStore(stage, (state) => state.status === 'off');
+  const landed = useStore(closing, (state) => state.landed), resting = useStore(closing, (state) => state.resting);
   useGSAP(() => {
     ScrollTrigger.create({
-      trigger: '.closing-address', start: 'top 92%', once: true,
+      trigger: '.closing-address', start: 'top 92%',
       onEnter: () => { setRaised(true); closing.set({ started: true }); },
     });
   }, { scope: root });
 
   return (
-    <section id="contact" ref={root} data-ground="marker" tabIndex={-1} aria-labelledby="contact-title" className="closing relative bg-marker">
+    <section id="contact" ref={root} tabIndex={-1} aria-labelledby="contact-title" className="closing relative">
+      <div className="sunset" aria-hidden="true" />
       <div className="closing-stage" data-stage="closing" />
       <h2 id="contact-title" className="closing-title gutter title text-title">If you have a role for me, or a question about my work, write to me.</h2>
-      <div className="closing-rest" data-rest>{off && <img src="/stills/plane.webp" alt="" className="still" />}</div>
+      <div className="closing-rest" data-rest>
+        {off && <img src="/stills/plane.webp" alt="" className="still" />}
+        <button type="button" data-plane hidden={!landed || off} aria-disabled={!resting} className={`plane-handle hover-mark ${resting ? 'is-resting' : ''}`} onClick={() => closing.set((state) => ({ thrown: state.thrown + 1 }))} {...lift}>
+          <span className="mark mark-swipe">Throw the plane</span>
+        </button>
+      </div>
       <p className="closing-address gutter">
         <a href={`mailto:${person.email}`} className="block" onClick={send} {...lift}>
           <Kinetic as="span" label={facts.contact.text} lines={[person.email]} narrow={[NAME, `@${HOST}`]} raised={raised} wind={wind} data-fact="contact" data-runway />
@@ -68,7 +83,7 @@ export default function Contact() {
         <div className="closing-end">
           <p><Fact id="made">{facts.made.text}</Fact></p>
           <p>© {new Date().getFullYear()} {person.name}</p>
-          <p><a href="#top" onClick={followLink} className="link">Back to the top</a></p>
+          <p><a href="#top" onClick={(event) => followLink(event, goUp)} className="link">Back to the top</a></p>
         </div>
       </div>
     </section>

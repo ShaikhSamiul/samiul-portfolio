@@ -39,14 +39,16 @@ export function createPlane(texture) {
   let covered = false;
   geometry.setAttribute('uv', uv);
   geometry.setIndex(sheet.index);
-  const paper = { color: '#f7fbff', roughness: 0.86, emissive: '#ffffff', emissiveIntensity: 0.1, shadowSide: DoubleSide };
+  // It can fade away, so it is see-through from the start. Changing that later would take a new shader.
+  const paper = { color: '#f7fbff', roughness: 0.86, emissive: '#ffffff', emissiveIntensity: 0.1, shadowSide: DoubleSide, transparent: true };
   const front = (map) => mesh(geometry, new MeshStandardMaterial({ ...paper, side: FrontSide, map, emissiveMap: map }));
   // Each fold has a print of its own. All of them are ready before anything moves, because drawing the page again
   // in the middle of a fold would stop everything for a moment.
   const prints = (fresh) => WORN.map((names) => (names.length ? wear(fresh, names.flatMap((name) => sheet.creases[name])) : fresh));
   const fronts = prints(texture).map(front);
   const object = new Group();
-  object.add(...fronts, mesh(geometry, new MeshStandardMaterial({ ...paper, side: BackSide }), { cast: false }));
+  const back = mesh(geometry, new MeshStandardMaterial({ ...paper, side: BackSide }), { cast: false });
+  object.add(...fronts, back);
   return {
     object,
     /** Each value is an angle, or a pair of angles for the right and the left side. */
@@ -64,6 +66,7 @@ export function createPlane(texture) {
       geometry.attributes.position.needsUpdate = geometry.attributes.normal.needsUpdate = true;
       geometry.computeBoundingSphere();
     },
+    set opacity(amount) { for (const { material } of [...fronts, back]) material.opacity = amount; },
     set texture(next) {
       prints(next).forEach((map, i) => {
         const { material } = fronts[i];

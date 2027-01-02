@@ -1,7 +1,9 @@
 import { useImperativeHandle, useRef } from 'react';
 import gsap from 'gsap';
-import { linesOf, strokePath } from '../lib/strokes.js';
+import { lightAt, turnPenShadow } from '../lib/day.js';
+import { linesOf, penPath, strokePath } from '../lib/strokes.js';
 import { reducedMotion } from '../lib/scroll.js';
+import { day } from '../stage/link.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 let next = 0;
@@ -29,6 +31,8 @@ export default function Pen({ ref, frame }) {
       });
       return lines;
     };
+    /** The pen's shadow falls as it does at this hour. The pen never stays long, so that is enough. */
+    const turnToSun = () => { pen.current.querySelector('.pen-sun').style.transform = turnPenShadow(lightAt(day.get().hour)); };
 
     return {
       /** Marks each group of elements with one stroke per line. */
@@ -43,8 +47,6 @@ export default function Pen({ ref, frame }) {
           defs.append(clipPath);
           path.setAttribute('clip-path', `url(#${clipPath.id})`);
           path.clip = clip;
-          // On yellow paper the pen is white.
-          if (mark.elements[0].closest('[data-ground="marker"]')) path.style.fill = '#fff';
           path.drawn = quiet ? 1 : 0;
           layer.current.append(path);
           mark.paths.push(path);
@@ -52,6 +54,7 @@ export default function Pen({ ref, frame }) {
         marks.current.push(mark);
         place(mark);
         if (quiet) return timeline;
+        turnToSun();
         const tip = pen.current, lift = tip.querySelector('.pen-body'), shade = tip.querySelector('.pen-shade');
         // The pen comes in from the right, held above the paper.
         if (Number(gsap.getProperty(tip, 'opacity')) === 0) {
@@ -76,12 +79,47 @@ export default function Pen({ ref, frame }) {
         });
         return timeline;
       },
+      /** Draws a figure that fills the frame. It is given as lines of points from 0 to 1. First the pen doesn't know where to start. */
+      draw(figure) {
+        const timeline = gsap.timeline(), { clientWidth: width, clientHeight: height } = frame.current, tipSize = { long: height * 0.155, thick: height * 0.075 };
+        const lines = figure.map((points) => points.map(([x, y]) => [x * width, y * height]));
+        const paths = lines.map(() => layer.current.appendChild(document.createElementNS(SVG, 'path')));
+        if (reducedMotion()) { lines.forEach((points, i) => paths[i].setAttribute('d', penPath(points, tipSize))); return timeline; }
+        turnToSun();
+        const tip = pen.current, lift = tip.querySelector('.pen-body'), shade = tip.querySelector('.pen-shade'), size = tip.offsetWidth / 264;
+        const raised = { x: 8 * size, y: -17 * size }, far = { x: 22 * size, y: 17 * size, opacity: 0.5 }, down = { x: 0, y: 0, duration: 0.14, ease: 'power2.in' };
+        const [startX, startY] = lines[0][0];
+        gsap.set(tip, { x: startX + 130 * size, y: startY - 70 * size });
+        gsap.set(lift, raised);
+        gsap.set(shade, far);
+        timeline
+          .to(tip, { x: startX + 26 * size, y: startY + 6 * size, autoAlpha: 1, duration: 0.45, ease: 'power2.out' })
+          .to(tip, { x: startX - 12 * size, y: startY - 10 * size, duration: 0.3, ease: 'sine.inOut' })
+          .to(tip, { x: startX + 10 * size, y: startY + 4 * size, duration: 0.26, ease: 'sine.inOut' });
+        lines.forEach((points, i) => {
+          const last = points.length - 1, now = { at: 0 };
+          const follow = () => {
+            const whole = Math.min(last - 1, Math.floor(now.at)), part = now.at - whole, [x, y] = points[whole], [nextX, nextY] = points[whole + 1];
+            const here = [x + (nextX - x) * part, y + (nextY - y) * part];
+            paths[i].setAttribute('d', penPath([...points.slice(0, whole + 1), here], tipSize));
+            gsap.set(tip, { x: here[0], y: here[1] });
+          };
+          timeline
+            .to(tip, { x: points[0][0], y: points[0][1], duration: 0.16, ease: 'power2.inOut' })
+            .to(lift, down, '<')
+            .to(shade, { ...down, opacity: 1 }, '<')
+            .to(now, { at: last, duration: i ? 0.12 : 0.8, ease: i ? 'none' : 'power1.inOut', onUpdate: follow })
+            .to(lift, { ...raised, duration: 0.12, ease: 'power2.out' })
+            .to(shade, { ...far, duration: 0.12, ease: 'power2.out' }, '<');
+        });
+        return timeline;
+      },
       /** Takes the pen out of the picture. The strokes stay. */
       putAway() {
         return gsap.to(pen.current, { x: '+=150', y: '+=60', autoAlpha: 0, duration: 0.45, ease: 'power2.in' });
       },
       clear() {
-        gsap.killTweensOf([pen.current, ...pen.current.children]);
+        gsap.killTweensOf([pen.current, ...pen.current.querySelectorAll('img')]);
         const old = marks.current;
         marks.current = [];
         for (const { paths } of old) for (const path of paths) {
@@ -101,7 +139,7 @@ export default function Pen({ ref, frame }) {
     <>
       <svg ref={layer} className="pen-strokes" aria-hidden="true"><defs /></svg>
       <span ref={pen} className="pen" aria-hidden="true">
-        <img src="/stills/pen-shadow.webp" alt="" className="pen-shade" />
+        <span className="pen-sun"><img src="/stills/pen-shadow.webp" alt="" className="pen-shade" /></span>
         <img src="/stills/pen.webp" alt="" className="pen-body" />
       </span>
     </>

@@ -30,7 +30,7 @@ export default function Opening({ children }) {
   };
 
   return (
-    <section id="top" ref={root} tabIndex={-1} aria-label="Introduction" onClick={open} className={`opening relative bg-sky ${hovered ? 'cursor-pointer' : ''} ${status === 'off' ? 'is-still' : ''}`}>
+    <section id="top" ref={root} tabIndex={-1} aria-label="Introduction" onClick={open} className={`opening relative ${hovered ? 'cursor-pointer' : ''} ${status === 'off' ? 'is-still' : ''}`}>
       <div className="opening-name gutter">
         <Kinetic as="h1" label={person.name} lines={[person.name]} narrow={person.name.split(' ')} raised={raised} folds className="relative z-10" />
         {children}

@@ -1,6 +1,6 @@
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let lenis = null;
+let lenis = null, stopGliding = null;
 /** The app hands over its Lenis instance, so that jumps can end a scroll that is still under way. */
 export const lendLenis = (next) => { lenis = next; };
 
@@ -10,13 +10,35 @@ export const lendLenis = (next) => { lenis = next; };
  */
 export function jump(target, { smooth = true, block = 'start' } = {}) {
   const behavior = smooth && !reducedMotion() ? 'smooth' : 'auto';
+  stopGliding?.();
   lenis?.reset();
+  // Some things stand still while you scroll on. You see them best from where a link to their section leads.
+  const still = target.closest?.('[data-stands]');
   if (typeof target === 'number') window.scrollTo({ top: target, behavior });
+  else if (still) still.closest('section').scrollIntoView({ behavior, block: 'start' });
   else target.scrollIntoView({ behavior, block });
 }
 
-/** Scrolls to a section, puts it in the address bar and moves the keyboard focus there. */
-export function goTo(id, { remember = true, smooth = true } = {}) {
+/** Scrolls for a given time. Whoever turns the wheel, touches the page or presses a key takes over, and `onStop` is called. */
+function glide(target, { seconds, onStop }) {
+  const names = ['wheel', 'touchstart', 'keydown'];
+  const done = () => { names.forEach((name) => window.removeEventListener(name, interrupt)); stopGliding = null; };
+  const stop = () => { done(); onStop?.(); };
+  const interrupt = ({ type, key, repeat }) => {
+    if (repeat || ['Shift', 'Control', 'Alt', 'Meta'].includes(key)) return;
+    // Lenis follows the wheel from wherever it is. For everything else it has to be told.
+    if (type !== 'wheel') lenis.reset();
+    stop();
+  };
+  lenis.reset();
+  stopGliding?.();
+  stopGliding = stop;
+  names.forEach((name) => window.addEventListener(name, interrupt, { passive: true }));
+  lenis.scrollTo(target, { duration: seconds, easing: (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2), onComplete: done });
+}
+
+/** Scrolls to a section, puts it in the address bar and moves the keyboard focus there. With `seconds`, the way there takes that long. */
+export function goTo(id, { remember = true, smooth = true, seconds = 0, onStop } = {}) {
   const target = document.getElementById(id);
   if (!target) return;
   if (remember && window.location.hash !== `#${id}`) {
@@ -24,7 +46,8 @@ export function goTo(id, { remember = true, smooth = true } = {}) {
     window.history.replaceState({ y: window.scrollY }, '');
     window.history.pushState(null, '', `#${id}`);
   }
-  jump(target, { smooth });
+  if (seconds && lenis && !reducedMotion()) glide(target, { seconds, onStop });
+  else jump(target, { smooth });
   target.focus({ preventScroll: true });
 }
 
@@ -35,11 +58,11 @@ export function followHistory() {
   return () => window.removeEventListener('popstate', move);
 }
 
-/** For links to a place on this page. Lets new-tab clicks through. */
-export function followLink(event) {
+/** For links to a place on this page. Lets new-tab clicks through. `go` can take another way there. */
+export function followLink(event, go = goTo) {
   if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const id = event.currentTarget.hash.slice(1);
   if (!document.getElementById(id)) return;
   event.preventDefault();
-  goTo(id);
+  go(id);
 }

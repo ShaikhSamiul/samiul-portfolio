@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { stage } from '../stage/link.js';
+import { curtain, stage } from '../stage/link.js';
 
 /** One transparent canvas behind the words. The 3D code is loaded after the first paint and drives itself. */
 export default function Stage({ theatre }) {
@@ -19,6 +19,7 @@ export default function Stage({ theatre }) {
       .catch((error) => {
         if (cancelled) return;
         console.warn('The 3D stage could not start, so the page shows still pictures.', error);
+        curtain.set({ hangs: false });
         stage.set({ status: 'off', progress: 1 });
       });
     return () => {

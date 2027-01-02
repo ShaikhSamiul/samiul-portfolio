@@ -1,5 +1,6 @@
 // "Ask this page": finds the sentence that answers a question, scrolls to it and has the pen mark it.
 import { facts } from '../data.js';
+import { curtain } from '../stage/link.js';
 import { createFinder } from './ask.js';
 import { jump } from './scroll.js';
 import { createStore } from './store.js';
@@ -17,20 +18,29 @@ const arrival = (target) => new Promise((resolve) => {
   const start = performance.now();
   let last = null, still = 0;
   const look = () => {
-    const { top } = target.getBoundingClientRect();
-    still = last !== null && Math.abs(top - last) < 0.5 ? still + 1 : 0;
-    last = top;
+    // The target can stand still while the page goes on, so both have to rest.
+    const now = [target.getBoundingClientRect().top, window.scrollY];
+    still = last && now.every((value, i) => Math.abs(value - last[i]) < 0.5) ? still + 1 : 0;
+    last = now;
     if (still > 5 || performance.now() - start > 3500) resolve();
     else requestAnimationFrame(look);
   };
   requestAnimationFrame(look);
 });
 
-let pen = null, run = 0, watch = null;
+let pen = null, run = 0, watch = null, letGo = null;
 export const lendPen = (next) => { pen = next; };
+
+/** The words behind the curtain stand still while you scroll, so the strokes have to follow them. Once the curtain has closed, the answer is over. */
+const holdOn = () => {
+  const follow = () => pen?.refresh(), stop = curtain.subscribe(({ waiting }) => { if (waiting) closeAsking(false); });
+  window.addEventListener('scroll', follow, { passive: true });
+  letGo = () => { window.removeEventListener('scroll', follow); stop(); letGo = null; };
+};
 
 const wipe = () => {
   watch?.disconnect();
+  letGo?.();
   document.querySelectorAll('.fact.is-found').forEach((fact) => fact.classList.remove('is-found'));
   pen?.clear();
 };
@@ -58,6 +68,7 @@ export async function ask(question) {
   // Whoever reads on and leaves the answer behind is done with it.
   watch = new IntersectionObserver(([entry]) => { if (!entry.isIntersecting && mine === run) closeAsking(false); }, { rootMargin: '90% 0px' });
   watch.observe(target);
+  if (target.closest('[data-stands]')) holdOn();
   await pen?.mark(target);
   if (mine === run) pen?.putAway();
 }

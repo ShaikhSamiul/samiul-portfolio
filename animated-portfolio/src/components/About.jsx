@@ -2,7 +2,9 @@ import { useRef, useState } from 'react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { education, facts, university } from '../data.js';
+import { lightAt, turnPenShadow } from '../lib/day.js';
 import { reducedMotion } from '../lib/scroll.js';
+import { day } from '../stage/link.js';
 import Fact from './Fact.jsx';
 
 const FIRST = 2022, LAST = 2028, YEARS = LAST - FIRST;
@@ -21,7 +23,10 @@ export default function About() {
   useGSAP(() => {
     const quiet = reducedMotion(), strokes = gsap.utils.toArray('.study-done');
     if (quiet) { gsap.set(strokes, { scaleX: 1 }); return; }
-    const line = pen.current.offsetParent, timeline = gsap.timeline({ scrollTrigger: { trigger: '.timeline', start: 'top 80%' } });
+    const line = pen.current.offsetParent, timeline = gsap.timeline({
+      scrollTrigger: { trigger: '.timeline', start: 'top 80%' },
+      onStart: () => { pen.current.querySelector('.pen-sun').style.transform = turnPenShadow(lightAt(day.get().hour)); },
+    });
     // The ruler is pushed in first, then the pen draws along it. The labels are there from the start.
     timeline.from('.ruler', { xPercent: 104, duration: 0.95, ease: 'power3.out' }).from('.study', { autoAlpha: 0, duration: 0.3 }, '-=0.3');
     const body = '.study-pen .pen-body', shade = '.study-pen .pen-shade';
@@ -42,7 +47,8 @@ export default function About() {
   }, { scope: root });
 
   return (
-    <section id="about" ref={root} data-ground="sky" tabIndex={-1} aria-labelledby="about-title" className="relative overflow-x-clip bg-sky py-[clamp(5rem,11vw,9rem)]">
+    <section id="about" ref={root} tabIndex={-1} aria-labelledby="about-title" className="relative overflow-x-clip py-[clamp(5rem,11vw,9rem)]">
+      <span className="window-light" style={{ top: '-6%' }} aria-hidden="true" />
       <div className="gutter about-words relative z-30">
         <h2 id="about-title" className="title text-title"><Fact id="strengths">{facts.strengths.text}</Fact></h2>
         <p className="lead max-w-[30rem]"><Fact id="ai">{facts.ai.text}</Fact> I study at {university}.</p>
@@ -56,11 +62,11 @@ export default function About() {
           ))}
           <span className="today" style={{ left: `${across(now)}%` }}>Today</span>
           <span ref={pen} className="pen study-pen">
-            <img src="/stills/pen-shadow.webp" alt="" className="pen-shade" />
+            <span className="pen-sun"><img src="/stills/pen-shadow.webp" alt="" className="pen-shade" /></span>
             <img src="/stills/pen.webp" alt="" className="pen-body" />
           </span>
         </div>
-        <div className="ruler" aria-hidden="true">
+        <div className="ruler" data-height="0.9" aria-hidden="true">
           {Array.from({ length: YEARS * 12 + 1 }, (_, i) => <i key={i} data-size={i % 12 === 0 ? 'year' : i % 6 === 0 ? 'half' : undefined} style={{ left: `${(i / (YEARS * 12)) * 100}%` }} />)}
           {Array.from({ length: YEARS + 1 }, (_, i) => <b key={i} style={{ left: `${(i / YEARS) * 100}%` }}>{FIRST + i}</b>)}
         </div>

@@ -27,9 +27,12 @@ export const test = base.extend({
 export const scrollTo = (page, y) => page.evaluate((top) => window.scrollTo(0, top), y);
 export const scrolled = (page) => page.evaluate(() => Math.round(window.scrollY));
 
-/** A section has arrived at the top of the window, and nothing pulls it away again. */
+/** A section has arrived where its links lead, and nothing pulls it away again. For most of them, that is the top of the window. */
 export async function expectOnTop(page, id) {
-  const top = () => page.evaluate((name) => Math.round(Math.abs(document.getElementById(name).getBoundingClientRect().top)), id);
+  const top = () => page.evaluate((name) => {
+    const section = document.getElementById(name);
+    return Math.round(Math.abs(section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop)));
+  }, id);
   await expect.poll(top, `#${id} should be at the top of the window`).toBeLessThan(6);
   await page.waitForTimeout(400);
   expect(await top(), `#${id} should stay there`).toBeLessThan(6);

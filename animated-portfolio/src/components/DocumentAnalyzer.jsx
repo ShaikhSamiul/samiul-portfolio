@@ -22,7 +22,7 @@ const isBeside = () => window.matchMedia(BESIDE).matches;
 
 function Page({ ref, landed }) {
   return (
-    <article ref={ref} data-sheet className={`sheet ${landed ? '' : 'is-flying'}`} aria-label="Four sections from the Quillfern staff handbook">
+    <article ref={ref} data-sheet data-height="2.75" className={`sheet ${landed ? '' : 'is-flying'}`} aria-label="Four sections from the Quillfern staff handbook">
       {handbook.map(({ title, sentences, table }) => (
         <section key={title}>
           <h3>{title}</h3>
@@ -93,8 +93,13 @@ export default function DocumentAnalyzer() {
 
   useEffect(() => {
     if (asked < 0 || !landed) return undefined;
-    const timeline = play(asked);
-    return () => { timeline.stroke?.kill(); timeline.kill(); };
+    const marker = pen.current, timeline = play(asked);
+    return () => {
+      timeline.stroke?.kill();
+      timeline.kill();
+      // When the page takes off again, nothing stays behind in the air.
+      if (!flight.get().landed) { marker.clear(); marker.putAway(); }
+    };
   }, [asked, landed, play]);
 
   useEffect(() => {
@@ -118,7 +123,7 @@ export default function DocumentAnalyzer() {
   const current = asked < 0 ? null : savedAnswers[asked];
 
   return (
-    <section id="document-analyzer" ref={root} data-ground="sky" tabIndex={-1} aria-labelledby="analyzer-title" className="relative bg-sky">
+    <section id="document-analyzer" ref={root} tabIndex={-1} aria-labelledby="analyzer-title" className="relative">
       <div className="gutter analyzer">
         <div className="analyzer-words">
           <h2 id="analyzer-title" className="title text-title">Ask a PDF a question. See the exact sentences behind the answer.</h2>

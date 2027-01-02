@@ -1,3 +1,4 @@
+import { platform } from 'node:process';
 import { facts, savedAnswers } from '../../src/data.js';
 import { expect, expectOnTop, scrolled, test } from './page.js';
 
@@ -7,7 +8,11 @@ const focused = (page) => page.evaluate(() => {
   return (control.ariaLabel || control.labels?.[0]?.textContent || control.textContent).trim();
 });
 
-test('the first stop leads past the menu', async ({ page, visit }) => {
+/** In Safari, Tab only stops at links if you switch that on in the settings. Outside of Linux, its engine does the same here. */
+const needsLinks = (browserName) => test.skip(browserName === 'webkit' && platform !== 'linux', 'Here, Tab leaves out links in this browser.');
+
+test('the first stop leads past the menu', async ({ page, browserName, visit }) => {
+  needsLinks(browserName);
   await visit();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to my work' })).toBeFocused();
@@ -15,7 +20,8 @@ test('the first stop leads past the menu', async ({ page, visit }) => {
   await expectOnTop(page, 'work');
 });
 
-test('Tab reaches everything, from the menu to the last link', async ({ page, visit }) => {
+test('Tab reaches everything, from the menu to the last link', async ({ page, browserName, visit }) => {
+  needsLinks(browserName);
   await visit();
   const stops = [];
   while (stops.length < 90 && stops.at(-1) !== 'Back to the top') {

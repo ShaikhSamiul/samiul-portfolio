@@ -67,7 +67,8 @@ export default function Tools() {
   });
 
   return (
-    <section id="tools" ref={root} data-ground="paper" tabIndex={-1} aria-labelledby="tools-title" className="gutter relative bg-paper py-[clamp(5rem,11vw,9rem)]">
+    <section id="tools" ref={root} tabIndex={-1} aria-labelledby="tools-title" className="gutter relative py-[clamp(5rem,11vw,9rem)]">
+      <span className="window-light" style={{ top: '8%' }} aria-hidden="true" />
       <div className="relative z-30">
         <h2 id="tools-title" className="title text-title max-w-[18ch]">What I used, and what I used it for.</h2>
         <fieldset className="mt-9">

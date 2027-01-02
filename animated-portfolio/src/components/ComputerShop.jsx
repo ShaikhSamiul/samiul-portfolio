@@ -1,11 +1,12 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { facts, parts, project } from '../data.js';
 import { checkBuild } from '../lib/fit.js';
+import { reducedMotion } from '../lib/scroll.js';
 import { useStore } from '../lib/store.js';
-import { bench, stage } from '../stage/link.js';
+import { bench, curtain, stage } from '../stage/link.js';
 import Fact from './Fact.jsx';
 
 const { liveUrl, githubUrl } = project['computer-shop'];
@@ -64,6 +65,10 @@ function Switch() {
 export default function ComputerShop() {
   const root = useRef(null);
   const off = useStore(stage, (state) => state.status === 'off');
+  const running = useStore(bench, (state) => state.running);
+  const [calm] = useState(reducedMotion);
+  // While the curtain opens, the title and the computer stand still behind it. Without a curtain, there is nothing to wait for.
+  const hangs = useStore(curtain, (state) => state.hangs) && !calm, waiting = useStore(curtain, (state) => state.waiting);
 
   useGSAP(() => {
     // Scrolling only says which part is next. Each part then plays its whole move, forwards or back.
@@ -78,13 +83,16 @@ export default function ComputerShop() {
   }, { scope: root });
 
   return (
-    <section id="computer-shop" ref={root} data-ground="mint" tabIndex={-1} aria-labelledby="shop-title" className="relative bg-mint">
+    <section id="computer-shop" ref={root} tabIndex={-1} aria-labelledby="shop-title" className={`shop-room relative ${hangs ? 'has-curtain' : ''} ${waiting ? 'is-waiting' : ''} ${running && !off ? 'is-night' : ''}`}>
       <div className="shop">
-        <div className="shop-head gutter">
-          <h2 id="shop-title" className="title text-title">Eight parts, and all of them have to fit.</h2>
-          <p className="lead mt-6 max-w-[34rem]"><Fact id="shop">{facts.shop.text}</Fact> Scroll to build one, then try a part that doesn’t belong.</p>
+        <div className="shop-head gutter" data-stage="curtain">
+          <div className="shop-intro" data-stands>
+            <h2 id="shop-title" className="title text-title">Eight parts, and all of them have to fit.</h2>
+            <p className="lead mt-6 max-w-[34rem]"><Fact id="shop">{facts.shop.text}</Fact> Scroll to build one, then try a part that doesn’t belong.</p>
+          </div>
+          {hangs && <div className="shop-stand" data-stand />}
         </div>
-        <div className="shop-stage"><div data-stage="bench" className="h-full">{off && <img src="/stills/computer.webp" alt="" className="still" />}</div></div>
+        <div className="shop-stage" data-daylight><div data-stage="bench" className={`h-full ${off ? 'shop-still' : ''}`}>{off && <img src="/stills/computer.webp" alt="" />}</div></div>
         <div className="shop-words gutter">
           <ol data-parts>{parts.map((part, i) => <Part key={part.id} part={part} index={i} />)}</ol>
           <Switch />

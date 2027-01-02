@@ -6,6 +6,7 @@ import About from './components/About.jsx';
 import { AskBar, AskSection } from './components/Ask.jsx';
 import ComputerShop from './components/ComputerShop.jsx';
 import Contact from './components/Contact.jsx';
+import Daylight from './components/Daylight.jsx';
 import DocumentAnalyzer from './components/DocumentAnalyzer.jsx';
 import Nav from './components/Nav.jsx';
 import Opening from './components/Opening.jsx';
@@ -84,6 +85,7 @@ export default function App() {
         <AskSection />
         <Contact />
         <AskBar frame={main} />
+        <Daylight />
       </main>
     </>
   );

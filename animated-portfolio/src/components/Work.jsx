@@ -11,7 +11,7 @@ export default function Work() {
     gsap.to('.mark', { '--mark': 1, ease: 'none', scrollTrigger: { trigger: root.current, start: 'top 45%', end: 'center 42%', scrub: 0.4 } });
   }, { scope: root });
   return (
-    <section id="work" ref={root} data-ground="sky" tabIndex={-1} aria-labelledby="work-title" className="gutter relative bg-sky pt-[16svh] pb-[24svh]">
+    <section id="work" ref={root} tabIndex={-1} aria-labelledby="work-title" className="gutter relative pt-[16svh] pb-[24svh]">
       <h2 id="work-title" className="title relative z-30 max-w-[15ch] text-[clamp(2.75rem,7.1vw,7rem)]">
         Each of these three web apps had <span className="mark">one part that was hard to get right.</span> You can try those parts here.
       </h2>

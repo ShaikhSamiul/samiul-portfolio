@@ -1,11 +1,12 @@
 // The seat booking scene. It starts as one seat in daylight, like at the top of the page.
 // Then the lights go down, the other seats rise around it, and a spotlight follows the pointer.
-import { DirectionalLight, Fog, Mesh, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, ShadowMaterial, SpotLight, Vector2, Vector3 } from 'three';
+import { DirectionalLight, Fog, PerspectiveCamera, Raycaster, Scene, SpotLight, Vector2, Vector3 } from 'three';
 import gsap from 'gsap';
 import { createHall } from './hall.js';
 import { damp, lerp } from './kit.js';
 import { hall } from './link.js';
 import { createSeat } from './seat.js';
+import { createSun } from './sun.js';
 
 const RAD = Math.PI / 180;
 const DARK = '#1c0206';
@@ -26,20 +27,9 @@ export async function createAuditorium({ quiet, pointer, size, aim, redraw, thea
   scene.add(closeUp.object);
   seats.replace(star.index, true);
 
-  const sun = new DirectionalLight('#fffaf0', 0);
-  sun.position.copy(star.place).add(new Vector3(-26, 40, 24));
-  sun.target.position.copy(star.place);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 5, far: 110 });
-  sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.06;
-  sun.shadow.autoUpdate = false;
-  scene.add(sun, sun.target);
-  const daylight = new Mesh(new PlaneGeometry(160, 90).rotateX(-Math.PI / 2), new ShadowMaterial({ color: '#0d3a63', opacity: 0.4 }));
-  daylight.position.copy(star.place);
-  daylight.receiveShadow = true;
-  scene.add(daylight);
+  const sun = createSun(scene, { distance: 54, reach: 18, far: 130, size: 160, map: 1024, radius: 1, bias: -0.0006, normalBias: 0.06 });
+  sun.aim(star.place);
+  sun.ground.position.copy(star.place);
 
   const fill = new DirectionalLight('#ffb39a', 0);
   fill.position.set(-30, 60, 60);
@@ -70,10 +60,6 @@ export async function createAuditorium({ quiet, pointer, size, aim, redraw, thea
   const farthest = Math.max(...far);
   const lights = () => {
     const { dark } = state;
-    sun.intensity = 3.3 * (1 - dark);
-    daylight.material.opacity = 0.4 * (1 - dark);
-    daylight.visible = dark < 0.98;
-    scene.environmentIntensity = lerp(0.8, 0.26, dark);
     fill.intensity = 0.62 * dark;
     spot.intensity = 5.2 * state.lamp;
     other.intensity = 5 * state.rival;
@@ -162,7 +148,7 @@ export async function createAuditorium({ quiet, pointer, size, aim, redraw, thea
     element,
     scene,
     camera,
-    ground: '#c9dcea',
+    ground: '#e0e0dc',
     clip: true,
     start() {
       // Somebody who jumps here finds the lights down already. Then the lamp goes on, and the other seats come up.
@@ -226,14 +212,15 @@ export async function createAuditorium({ quiet, pointer, size, aim, redraw, thea
         busy = true;
       }
       if (seats.update(seconds, byName.get(hall.get().hovered)?.index ?? -1)) busy = true;
-      if (!busy) return false;
+      const lit = sun.update(1 - state.dark, 0.26);
+      if (!busy) return lit;
 
       lights();
       point(spot, aimAt);
       point(other, rivalAt);
       seats.shine(seats.beams[0], spot, aimAt);
       if (state.rival > 0) seats.shine(seats.beams[1], other, rivalAt);
-      if (state.dark < 0.98) sun.shadow.needsUpdate = true;
+      if (state.dark < 0.98) sun.cast();
       if (state.lamp > 0) spot.shadow.needsUpdate = true;
       return true;
     },

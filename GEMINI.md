@@ -15,12 +15,12 @@ This document is the source of truth for all AI coding assistants in this reposi
 
 ### The look
 
-- Hard sunlight on coloured paper. Each section has its own ground: `sky`, `wine`, `mint`, `paper` or `marker`.
+- One surface under one sun. It is noon at the top and evening at the end. `src/lib/day.js` decides the colour of the ground and where every shadow falls. Only the theatre (`wine`), the running computer (`night`) and the last section (`sunset`) have a colour of their own.
 - Three objects stand for three apps: a printed page, a theatre seat and a graphics card.
 - Yellow (`--color-marker`) marks an answer or something the visitor chose. Do not use it as decoration.
 - Letters are large, heavy and condensed, and they fill the full width. The font is "Portfolio Sans".
 - Every animation shows something that happens: a part clicks in, a pen marks a line, a seat folds down. Nothing fades in just because it came into view.
-- The owner does not want the page to look AI-made. Stay away from dark pages with neon glow, glass panels, purple gradients, grids of equal cards, badges, numbered sections, small uppercase labels above headings, and technical-looking data that nobody measured.
+- The owner does not want the page to look AI-made. Stay away from a pastel colour for each section, dark pages with neon glow, glass panels, purple gradients, grids of equal cards, badges, numbered sections, small uppercase labels above headings, and technical-looking data that nobody measured.
 
 ---
 
@@ -44,7 +44,7 @@ Portfolio/                         # Workspace root & Git repository
     ├── public/
     │   ├── favicon.svg, apple-touch-icon.png, social.jpg
     │   ├── resume.pdf
-    │   └── stills/                # The pen, and pictures for browsers without 3D
+    │   └── stills/                # The pen, the window, and pictures for browsers without 3D
     ├── tests/                     # Unit tests (node --test)
     │   └── browser/               # Checks in real browsers (Playwright)
     └── src/
@@ -67,9 +67,11 @@ Portfolio/                         # Workspace root & Git repository
         │   ├── Contact.jsx        # The address and the paper plane
         │   ├── Kinetic.jsx        # Large letters that fill the line
         │   ├── Pen.jsx            # The marker and its strokes
+        │   ├── Doubt.jsx          # The question mark it draws when there is no answer
         │   ├── Fact.jsx           # A sentence that "Ask this page" can find
+        │   ├── Daylight.jsx       # The ground, and the sun for everything that is not 3D
         │   └── Stage.jsx          # The canvas
-        ├── lib/                   # Rules, geometry, scrolling, stores
+        ├── lib/                   # Rules, geometry, scrolling, stores, the time of day
         └── stage/                 # Everything that uses Three.js
 ```
 

@@ -5,6 +5,7 @@ import { facts, person, suggestions } from '../data.js';
 import { ask, asking, closeAsking, goBack, lendPen, openAsking } from '../lib/asking.js';
 import { reducedMotion } from '../lib/scroll.js';
 import { useStore } from '../lib/store.js';
+import Doubt from './Doubt.jsx';
 import Pen from './Pen.jsx';
 
 const mail = (question) => `mailto:${person.email}?subject=${encodeURIComponent('A question about your work')}&body=${encodeURIComponent(question)}`;
@@ -38,7 +39,7 @@ function Missed() {
 export function AskSection() {
   const root = useRef(null), field = useRef(null);
   const [question, setQuestion] = useState('');
-  const open = useStore(asking, (state) => state.open);
+  const open = useStore(asking, (state) => state.open), missed = useStore(asking, (state) => state.missed);
   useExamples(field, true);
 
   useGSAP(() => {
@@ -47,7 +48,8 @@ export function AskSection() {
   }, { scope: root });
 
   return (
-    <section id="ask" ref={root} data-ground="paper" tabIndex={-1} aria-labelledby="ask-title" className="gutter relative bg-paper py-[clamp(5rem,11vw,9rem)]">
+    <section id="ask" ref={root} tabIndex={-1} aria-labelledby="ask-title" className="gutter relative py-[clamp(5rem,11vw,9rem)]">
+      <span className="window-light" style={{ top: '4%' }} aria-hidden="true" />
       <div className="relative z-30">
         <h2 id="ask-title" className="title text-title">Ask this page a question.</h2>
         <p className="lead mt-6 max-w-[38rem]">It finds the sentence that answers you, takes you there and marks it. It compares words, so there’s no AI in this one.</p>
@@ -56,10 +58,13 @@ export function AskSection() {
           <input ref={field} id="question" type="text" autoComplete="off" enterKeyHint="search" maxLength={140} placeholder={suggestions[0]} value={question} onChange={(event) => setQuestion(event.target.value)} />
           <button type="submit" className="button">Find the answer</button>
         </form>
-        <p className="mt-4 min-h-[1.6em] font-semibold" role="status">{!open && <Missed />}</p>
-        <ul className="mt-4 flex flex-wrap gap-x-8" aria-label="Examples">
-          {suggestions.map((text) => <li key={text}><button type="button" className="question hover-mark" onClick={() => { setQuestion(text); ask(text); }}><span className="mark mark-swipe">{text}</span></button></li>)}
-        </ul>
+        <div className="relative">
+          {missed && !open && <Doubt key={missed} className="ask-doubt" />}
+          <p className="mt-4 min-h-[1.6em] max-w-[70%] font-semibold" role="status">{!open && <Missed />}</p>
+          <ul className="mt-4 flex flex-wrap gap-x-8" aria-label="Examples">
+            {suggestions.map((text) => <li key={text}><button type="button" className="question hover-mark" onClick={() => { setQuestion(text); ask(text); }}><span className="mark mark-swipe">{text}</span></button></li>)}
+          </ul>
+        </div>
       </div>
     </section>
   );
@@ -71,6 +76,7 @@ export function AskBar({ frame }) {
   const open = useStore(asking, (state) => state.open);
   const found = useStore(asking, (state) => state.found);
   const place = useStore(asking, (state) => state.place);
+  const missed = useStore(asking, (state) => state.missed);
   const [question, setQuestion] = useState('');
 
   useEffect(() => { lendPen(pen.current); return () => lendPen(null); }, []);
@@ -118,7 +124,12 @@ export function AskBar({ frame }) {
         <button type="button" className="ask-close" onClick={() => closeAsking()} aria-label="Close">
           <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
         </button>
-        {!found && <p className="ask-missed" role="status"><Missed /></p>}
+        {!found && (
+          <div className="ask-missed">
+            {missed && open && <Doubt key={missed} />}
+            <p role="status"><Missed /></p>
+          </div>
+        )}
       </div>
     </>
   );

@@ -35,6 +35,7 @@ This document provides explicit guidelines for automated and interactive AI agen
 - **Custom Cursor System**: All custom cursors are defined as SVG data-URIs in `src/index.css`.
   - When introducing a new technology tag in `src/data.js`, ensure a corresponding `li[data-tech="<tag>"]` cursor definition exists in `src/index.css` or let it fallback to the default code brackets cursor (`--cursor-code`).
 - **Theme Variables**: Fonts and colours are configured in `index.css` `@theme`. `--font-sans` ("Portfolio Sans") is for everything, `--font-serif` only for the document page, and `--font-mono` only for real commands. Both font files lie in `src/fonts/`.
+- **Light**: The ground and every shadow follow the time of day in `src/lib/day.js`. Do not give a section or a shadow a fixed colour. `ARCHITECTURE.md` lists the attributes to use, and 3D scenes get their light from `createSun`.
 - **Layers**: The 3D canvas lies between the large letters (`z-10`) and all other words (`z-30`). `ARCHITECTURE.md` lists every layer.
 
 ### 3. Scroll & Animation Lifecycle Integrity
@@ -55,7 +56,7 @@ This document provides explicit guidelines for automated and interactive AI agen
 - Videos: The page shows none at the moment. Put a new one under `animated-portfolio/public/videos/` and refer to it with an absolute path: `/videos/<filename>`.
 - PDF resume: Placed at `animated-portfolio/public/resume.pdf`.
 - Static icons / SVGs: Stored in `animated-portfolio/public/` or `src/assets/`.
-- Still pictures of the 3D scenes: Stored in `animated-portfolio/public/stills/`. Renew them when an object changes.
+- Still pictures of the 3D scenes: Stored in `animated-portfolio/public/stills/`. Renew them when an object or its light changes.
 
 ---
 

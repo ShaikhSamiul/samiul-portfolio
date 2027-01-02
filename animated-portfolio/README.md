@@ -29,8 +29,10 @@ Names, links, facts, parts and tools are in [src/data.js](src/data.js). The head
 **A project.** Each project has its own section and its own 3D object, so a fourth one is more than a new line in `projects`:
 
 1. Write its section in `src/components/` and put it into `App.jsx`.
-2. Add it to `uses` in `data.js`, and to the short lists in `Nav.jsx` and `src/lib/asking.js`.
+2. Add it to `uses` in `data.js`, and to the short lists in `Nav.jsx`, `src/lib/asking.js` and `src/lib/day.js`.
 3. Build its object in `src/stage/` and give it a place in `opening.js`.
+
+**The colours.** The ground has no fixed colour. It follows the time of day, from noon at the top to evening at the end. Change it in `LIGHT` in [src/lib/day.js](src/lib/day.js). All other colours are at the top of [src/index.css](src/index.css). `npm test` tells you if words become hard to read.
 
 **The resume.** Replace `public/resume.pdf` and keep the name.
 
@@ -47,7 +49,7 @@ Names, links, facts, parts and tools are in [src/data.js](src/data.js). The head
 ## Pictures
 
 - `public/social.jpg` is the preview that other sites show for a link. It should be 1200 × 630 pixels.
-- `public/stills/` holds the highlighter pen and four pictures of the 3D scenes. Visitors whose browser can't show 3D see those four instead. If you change an object, take new screenshots of it on a transparent background. The place of the opening pictures and of the names below them is set in `src/index.css`, next to `.opening-still`.
+- `public/stills/` holds the highlighter pen, the window whose light falls on the page, and four pictures of the 3D scenes. Visitors whose browser can't show 3D see those four instead. If you change an object or its light, take new screenshots of it on a transparent background. The place of the opening pictures and of the names below them is set in `src/index.css`, next to `.opening-still`. The picture of the computer is wider than its frame, so that there is room for the shadow. Its place is set next to `.shop-still`.
 - To see the page without 3D, start Chrome with `--disable-3d-apis`.
 
 ## Putting it online

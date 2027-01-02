@@ -20,13 +20,13 @@
   --font-serif: "Portfolio Serif", Georgia, serif;
   --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
 
-  /* Coloured paper, one sheet for each part of the page. */
-  --color-sky: #c9dcea;
-  --color-mint: #b9d6c2;
-  --color-paper: #f8fafb;
+  /* The ground itself has no fixed colour. It follows the time of day, see src/lib/day.js. This is how it starts. */
+  --color-noon: #e7e9e7;
   --color-wine: #1c0206;
+  --color-night: #0d1219;
+  --color-sunset: #ea5426;
   --color-ink: #12171b;
-  --color-soft: #4a565f;
+  --color-soft: #2c3940;
   --color-velvet: #b0121f;
   /* Yellow always means the same: this is the answer, or this is what you chose. */
   --color-marker: #ffd83a;
@@ -34,6 +34,15 @@
   --ease-settle: cubic-bezier(0.2, 0.9, 0.25, 1);
   --ease-swipe: cubic-bezier(0.6, 0, 0.2, 1);
 }
+
+/* Set by Daylight.jsx on the few elements that show it. Not inherited, so a change costs next to nothing. */
+@property --ground { syntax: "<color>"; inherits: false; initial-value: #e7e9e7; }
+@property --lit { syntax: "<color>"; inherits: false; initial-value: #ffffff; }
+@property --shade { syntax: "<color>"; inherits: false; initial-value: rgb(27 42 68 / 0.44); }
+@property --shadow-x { syntax: "<length>"; inherits: false; initial-value: 20px; }
+@property --shadow-y { syntax: "<length>"; inherits: false; initial-value: 30px; }
+/* Goes to 1 while the computer runs and it is dark around it. */
+@property --night { syntax: "<number>"; inherits: true; initial-value: 0; }
 
 :root {
   /* One pass of a felt-tip pen, with an uneven edge. */
@@ -45,7 +54,7 @@
 
 @layer base {
   html {
-    background: var(--color-sky);
+    background: var(--color-noon);
     color: var(--color-ink);
     font-synthesis: none;
     -webkit-text-size-adjust: 100%;
@@ -71,7 +80,33 @@
   [data-lenis-prevent] { overscroll-behavior: contain; }
 }
 
-/* Layers, from back to front: section colours, the name, the 3D stage, words and controls, the pen. */
+/* A little taller than the window, because the bars of a phone's browser come and go. */
+.daylight { position: fixed; inset: -20vh 0; z-index: -2; background-color: var(--ground); will-change: transform; }
+/* Late sun through a window that lies out of view on the left. The picture shows the window upright, and Daylight.jsx lays it on the ground:
+   it slants and grows longer with the time of day, exactly like the shadows do. */
+.window-light {
+  --tall: clamp(13rem, 27vw, 31rem);
+  position: absolute;
+  left: -2rem;
+  top: 0;
+  z-index: -1;
+  width: var(--tall);
+  height: calc(var(--tall) * 0.9);
+  background-color: var(--lit);
+  mask: url("/stills/window.webp") 0 0 / 100% 100% no-repeat;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* Where one light ends and the next one begins, the edge is slanted and a little soft, like the edge of a shadow. */
+:is(.hall, .sunset)::before, .shop-room::after { content: ""; position: absolute; inset: auto 0 100%; height: 11vw; pointer-events: none; }
+.hall::before { background: linear-gradient(to bottom left, transparent 48.5%, var(--color-wine) 51.5%); opacity: 0; transition: opacity 850ms ease-in-out; }
+.hall.is-dark::before { opacity: 1; }
+.shop-room::after { inset: 100% 0 auto; background: linear-gradient(to bottom left, var(--color-night) 48.5%, transparent 51.5%); opacity: 0; transition: opacity 900ms ease-in-out; }
+.shop-room.is-night::after { opacity: 1; }
+
+/* Layers, from back to front: the ground, the name, the 3D stage, words and controls, the pen. */
 .stage {
   position: absolute;
   inset: 0 auto auto 0;
@@ -183,7 +218,6 @@
 
 /* Navigation */
 .nav {
-  --nav-ground: transparent;
   position: fixed;
   inset: 0 0 auto;
   z-index: 60;
@@ -195,38 +229,37 @@
   background-color: transparent;
   opacity: 0;
   transform: translateY(-100%);
-  transition: transform 420ms var(--ease-settle), opacity 300ms, background-color 260ms, color 260ms;
+  transition: transform 420ms var(--ease-settle), opacity 300ms, color 260ms;
   pointer-events: none;
 }
 .nav.is-shown { opacity: 1; transform: none; pointer-events: auto; transition-delay: 0s; }
-.nav.is-shown.is-away:not(:focus-within, .is-open) { transform: translateY(-100%); }
+.nav.is-shown:is(.is-away, [data-covered]):not(:focus-within, .is-open) { transform: translateY(-100%); }
 /* The strip has a colour only while something can pass beneath it. */
-.nav[data-over="yes"] { background-color: var(--nav-ground); }
-.nav[data-ground="sky"] { --nav-ground: var(--color-sky); }
-.nav[data-ground="wine"] { --nav-ground: var(--color-wine); --nav-text: #fff; --focus: var(--color-marker); }
-.nav[data-ground="mint"] { --nav-ground: var(--color-mint); }
-.nav[data-ground="paper"] { --nav-ground: var(--color-paper); }
-.nav[data-ground="marker"] { --nav-ground: var(--color-marker); }
+.nav[data-over="yes"] { background-color: var(--ground); }
+.nav:is([data-ground="wine"], [data-ground="night"]) { --nav-text: #fff; --focus: var(--color-marker); }
+.nav[data-ground="wine"][data-over="yes"] { background-color: var(--color-wine); }
+.nav[data-ground="night"][data-over="yes"] { background-color: var(--color-night); }
+.nav[data-ground="sunset"][data-over="yes"] { background-color: var(--color-sunset); }
 .nav-home { font-weight: 820; font-stretch: 80%; font-size: 1.375rem; transition: opacity 200ms, visibility 200ms; }
 .nav-home.is-hidden { opacity: 0; visibility: hidden; }
 .nav-link { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 560; }
 .nav-link[aria-current] { font-weight: 720; }
-.nav[data-ground="wine"] .hover-mark:is(:hover, :focus-visible) .mark { color: var(--color-ink); }
-.nav[data-ground="marker"] .mark { background-image: none; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.3em; text-decoration-thickness: 2px; transition: text-decoration-color 200ms; }
-.nav[data-ground="marker"] .hover-mark:hover .mark { text-decoration-color: currentColor; }
+.nav:is([data-ground="wine"], [data-ground="night"]) .hover-mark:is(:hover, :focus-visible) .mark { color: var(--color-ink); }
 .nav kbd { font: 600 0.8125rem/1 var(--font-mono); border: 1.5px solid currentColor; border-radius: 4px; padding: 0.2rem 0.4rem; }
 .nav-toggle { min-height: 2.75rem; padding-inline: 0.25rem; font-weight: 680; position: relative; z-index: 2; }
 .nav.is-open .nav-home { position: relative; z-index: 2; }
-.nav.is-open { --nav-text: var(--color-ink); }
+.nav.is-open { --nav-text: #fff; --focus: var(--color-marker); }
 .nav-sheet {
   position: fixed;
   inset: 0;
   height: 100dvh;
   overflow-y: auto;
   padding: 5.5rem 1.125rem 2rem;
-  background: var(--color-marker);
-  color: var(--color-ink);
+  background: var(--color-ink);
+  color: #fff;
 }
+/* The pen shows where you are. */
+.nav-sheet [aria-current] .mark { --mark: 1; color: var(--color-ink); }
 .nav-sheet a { display: block; padding-block: 0.35rem; font-weight: 850; font-stretch: 78%; font-size: clamp(2.5rem, 13vw, 4.5rem); line-height: 1.02; letter-spacing: -0.01em; }
 
 /* Opening. The objects stand right below the name and cover a little of it, so the name decides where they start. */
@@ -324,7 +357,7 @@
   padding: 8.6% 9.3% 0;
   background: #fcfdfd;
   color: #1b1f1d;
-  box-shadow: 2.1rem 2.6rem 0 rgb(13 58 99 / 0.2);
+  box-shadow: var(--shadow-x) var(--shadow-y) 0 var(--shade);
   font-family: var(--font-serif);
   font-size: min(0.96875rem, 2.77cqw);
   line-height: 1.45;
@@ -348,7 +381,9 @@
 .pen { position: absolute; left: 0; top: 0; z-index: 5; width: 16.5rem; pointer-events: none; visibility: hidden; opacity: 0; }
 /* The tip sits at the lower left of the picture. */
 .pen img { position: absolute; left: -4.6%; bottom: -2.4%; width: 100%; max-width: none; }
-.analyzer-note { max-width: 26rem; margin-top: 4.25rem; color: #2c3940; font-size: 0.9375rem; }
+/* Turns the pen's shadow with the sun. It starts at the tip, so that is where it stays. */
+.pen-sun { position: absolute; left: 0; top: 0; width: 100%; height: 0; transform-origin: 0 0; }
+.analyzer-note { max-width: 26rem; margin-top: 4.25rem; color: var(--color-soft); font-size: 0.9375rem; }
 .analyzer-facts { position: relative; z-index: 30; display: grid; gap: 2.5rem; padding-block: clamp(3.5rem, 8vw, 7rem) clamp(5rem, 11vw, 9rem); }
 
 @media (min-width: 64rem) {
@@ -356,13 +391,13 @@
   .analyzer-facts { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(3rem, 7vw, 8rem); }
 }
 @media (max-width: 40rem) {
-  .sheet { aspect-ratio: auto; padding: 1.75rem 1.5rem 2rem; font-size: 0.9375rem; box-shadow: 0.9rem 1.2rem 0 rgb(13 58 99 / 0.2); }
+  .sheet { aspect-ratio: auto; padding: 1.75rem 1.5rem 2rem; font-size: 0.9375rem; }
   .pen { width: 11rem; }
   .analyzer-note { margin-top: 2.5rem; }
 }
 
 /* Seat booking. The ground and the words are separate layers, so that the 3D hall fits between them. */
-.hall { background: var(--color-sky); transition: background-color 850ms ease-in-out, color 500ms 250ms; }
+.hall { transition: background-color 850ms ease-in-out, color 500ms 250ms; }
 .hall.is-dark { background: var(--color-wine); color: #fff; --focus: var(--color-marker); }
 .hall-stay { display: grid; height: 165svh; }
 .hall-stay > * { grid-area: 1 / 1; position: sticky; top: 0; height: 100svh; min-height: 34rem; }
@@ -398,18 +433,36 @@
 .hall-facts .is-marked { color: var(--color-ink); }
 @media (min-width: 64rem) { .hall-facts { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(3rem, 7vw, 8rem); } }
 
-/* Computer shop. The build stays in view while the list of parts scrolls past. */
+/* Computer shop. The build stays in view while the list of parts scrolls past. While the computer runs, it is the only light. */
+.shop-room { transition: background-color 900ms ease-in-out, color 500ms 200ms, --night 900ms ease-in-out; }
+.shop-room.is-night { --night: 1; background-color: var(--color-night); color: #fff; --focus: var(--color-marker); --button: #fff; --button-text: var(--color-ink); }
+.is-night :is(.part-name .mark, .is-marked) { color: var(--color-ink); }
 .shop-stage { position: sticky; top: 0; height: 100svh; }
-.shop-head { position: relative; z-index: 30; padding-top: clamp(5rem, 12vw, 9rem); }
+/* The picture that stands in for the scene is wider than its frame, because the shadow goes on to the right. */
+.shop-still { container-type: size; }
+.shop-still img { position: relative; left: 50%; top: 50%; width: calc(min(100cqw, 86.7cqh) * 1.385); max-width: none; translate: -36.1% -50%; }
+.shop-head { position: relative; z-index: 30; }
+.shop-intro { padding-top: clamp(5rem, 12vw, 9rem); }
+/* The title and the computer stand still while the curtain opens, and links lead to where it is open. --stand is the same as STAND in lib/curtain.js. */
+.has-curtain { --stand: 95svh; scroll-margin-top: calc(var(--stand) * -1); }
+.has-curtain .shop-intro { position: sticky; top: 0; }
+.shop-stand { height: var(--stand); }
+/* Until the curtain is closed, the hall goes on here. Then this changes at once, and nobody sees how. */
+.shop-room::before { content: ""; position: absolute; inset: 0; background: var(--color-wine); display: none; }
+/* Where no curtain hangs, the hall ends with a slanted edge. */
+.shop-room:not(.has-curtain)::before { display: block; inset: 0 0 auto; height: 11vw; background: linear-gradient(to bottom left, var(--color-wine) 48.5%, transparent 51.5%); opacity: 0; transition: opacity 850ms ease-in-out; }
+.hall.is-dark + .shop-room::before { opacity: 1; }
+.is-waiting::before { display: block; }
+.is-waiting :is(.shop-intro, .shop-stage) { opacity: 0; }
 .shop-words { position: relative; z-index: 30; }
 .part { min-height: 46svh; padding-block: 1.5rem; }
 .part-name { font-size: clamp(2rem, 3.4vw, 3.25rem); }
 .part-options { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
 .part-option { position: relative; display: inline-flex; cursor: pointer; }
 .part-option input { position: absolute; inset: 0; opacity: 0; cursor: inherit; }
-.part-option span { padding: 0.65rem 1rem; border: 2px solid var(--color-ink); border-radius: 0.375rem; font-weight: 600; line-height: 1.2; transition: background-color 180ms, color 180ms; }
-.part-option input:checked + span { background: var(--color-ink); color: #fff; }
-.part-option input:focus-visible + span { outline: 3px solid var(--color-ink); outline-offset: 3px; }
+.part-option span { padding: 0.65rem 1rem; border: 2px solid var(--button, var(--color-ink)); border-radius: 0.375rem; font-weight: 600; line-height: 1.2; transition: background-color 180ms, color 180ms; }
+.part-option input:checked + span { background: var(--button, var(--color-ink)); color: var(--button-text, #fff); }
+.part-option input:focus-visible + span { outline: 3px solid var(--focus, var(--color-ink)); outline-offset: 3px; }
 .part-problem { min-height: 3.2em; margin-top: 1rem; max-width: 25rem; color: #86000f; font-weight: 640; }
 .shop-facts { position: relative; z-index: 30; display: grid; gap: 2.5rem; padding-block: clamp(3rem, 6vw, 5rem) clamp(5rem, 10vw, 8.5rem); }
 @media (min-width: 64rem) {
@@ -421,18 +474,22 @@
 }
 @media (max-width: 63.99rem) {
   /* The computer stands on a panel of its own, and the list slides under it. */
-  .shop-stage { z-index: 15; height: 50svh; padding-top: 3.25rem; background: var(--color-mint); }
-  .shop-stage::after { content: ""; position: absolute; inset: 100% 0 auto; height: 2rem; background: linear-gradient(var(--color-mint), rgb(185 214 194 / 0)); }
+  .shop-stage { z-index: 15; height: 50svh; padding-top: 3.25rem; background: color-mix(in srgb, var(--color-night) calc(var(--night) * 100%), var(--ground)); }
+  .shop-stage::after { content: ""; position: absolute; inset: 100% 0 auto; height: 2rem; background: inherit; mask: linear-gradient(#000, transparent); }
   .shop-words { z-index: 10; padding-top: 1.5rem; }
   .part { min-height: 40svh; }
   .part-option input { scroll-margin-top: 54svh; }
+  /* Behind the curtain, both are in view: the words above, the computer below. On short screens it stands lower, so that it never covers them. */
+  .has-curtain { --low: min(0px, 100svh - 42rem); }
+  .has-curtain .shop-intro { min-height: calc(50svh - var(--low)); }
+  .has-curtain .shop-stage { bottom: var(--low); }
 }
 
 /* Tools: every line of the wall fills the full width. */
 .tool-choice { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 1.125rem; font-weight: 560; cursor: pointer; }
 .tool-choice:has(input:focus-visible) { outline: 3px solid var(--color-ink); outline-offset: 2px; border-radius: 3px; }
 .tool-wall { display: flex; flex-wrap: wrap; column-gap: 0.26em; margin-top: 2.5rem; font-size: clamp(2.5rem, 7.4vw, 7.25rem); font-weight: 860; font-stretch: 80%; line-height: 1.06; letter-spacing: 0; white-space: nowrap; font-kerning: none; }
-.tool-wall li { --mark: 0; color: #75818a; background: var(--stroke) 0 56% / calc(var(--mark) * 100%) 0.9em no-repeat; transition: color 260ms, background-size 620ms var(--ease-swipe); cursor: var(--cursor-code); }
+.tool-wall li { --mark: 0; color: #676c72; background: var(--stroke) 0 56% / calc(var(--mark) * 100%) 0.9em no-repeat; transition: color 260ms, background-size 620ms var(--ease-swipe); cursor: var(--cursor-code); }
 .tool-wall.is-awake li.is-used { --mark: 1; color: var(--color-ink); cursor: var(--cursor-pen); }
 .tool-wall .name-probe { font-weight: 860; }
 .tool-wall.is-set { display: block; position: relative; contain: layout style; }
@@ -449,7 +506,7 @@
 .study-done { position: absolute; inset: 0 auto 0 0; background: var(--stroke) 0 0 / 100% 100% no-repeat; transform: scaleX(0); transform-origin: 0 50%; }
 .today { position: absolute; top: -1.9rem; padding-left: 0.6rem; border-left: 3px solid var(--color-ink); height: 3.65rem; line-height: 1.2; font-weight: 700; white-space: nowrap; }
 .study-pen { top: 1rem; }
-.ruler { position: relative; height: var(--ruler); background: linear-gradient(#f4f6f7, #dfe5e9); box-shadow: 1.1rem 1.35rem 0 rgb(13 58 99 / 0.22), inset 0 -2px 0 #b8c2c9, inset 0 2px 0 #fff; border-radius: 3px; }
+.ruler { position: relative; height: var(--ruler); background: linear-gradient(#f4f6f7, #dfe5e9); box-shadow: var(--shadow-x) var(--shadow-y) 0 var(--shade), inset 0 -2px 0 #b8c2c9, inset 0 2px 0 #fff; border-radius: 3px; }
 .ruler i { position: absolute; top: 0; width: 1.5px; height: 1.1rem; margin-left: -0.75px; background: var(--color-ink); }
 .ruler i[data-size="half"] { height: 1.75rem; }
 .ruler i[data-size="year"] { height: 2.5rem; width: 2.5px; }
@@ -471,6 +528,12 @@
 .page-pen > .pen { z-index: 50; }
 .fact { transition: color 200ms 200ms; }
 .fact.is-found { color: var(--color-ink); }
+/* The question mark lies under the words, and the pen above them. */
+.doubt { position: relative; flex: none; display: block; width: 2.1rem; height: 3rem; }
+.doubt > .pen-strokes { z-index: -1; mix-blend-mode: normal; }
+.doubt > .pen { width: 5rem; }
+.ask-doubt { position: absolute; right: 2%; top: 1.25rem; width: 8.5rem; height: 12.25rem; }
+.ask-doubt > .pen { width: 13rem; }
 .ask-bar { position: fixed; inset: auto 0 clamp(1rem, 3svh, 2rem); z-index: 70; width: min(40rem, calc(100% - 2rem)); margin-inline: auto; padding: 0.625rem 3.75rem 0.625rem 1.25rem; border-radius: 0.625rem; background: var(--color-ink); color: #fff; --focus: var(--color-marker); transform: translateY(calc(100% + 3rem)); visibility: hidden; transition: transform 420ms var(--ease-settle), visibility 0s 420ms; }
 /* Visible from the first frame, because a hidden field cannot take the focus. */
 .ask-bar.is-open { transform: none; visibility: visible; transition-delay: 0s; }
@@ -481,14 +544,27 @@
 .ask-found p { flex: 1; font-weight: 600; }
 .ask-found button + button { background: #2c353b; color: #fff; }
 .ask-close { position: absolute; right: 0.625rem; top: 0.75rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 0.375rem; }
-.ask-missed:not(:empty) { padding-block: 0.25rem 0.5rem; }
+.ask-missed { display: flex; align-items: center; gap: 0.875rem; }
+.ask-missed:has(a) { padding-block: 0.375rem 0.25rem; }
 
 /* Contact. The words lie below the 3D stage here, because the paper plane flies over them. */
 .closing { display: grid; grid-template: 1fr auto auto / minmax(0, 1fr); min-height: 100svh; --focus: var(--color-ink); }
-.closing > :not(.closing-stage) { position: relative; z-index: 10; }
+/* The evening sun reaches this far into the page. Daylight.jsx lets it come up a little faster than you scroll. */
+.sunset { position: absolute; inset: 0; z-index: -1; background: var(--color-sunset); will-change: transform; }
+.sunset::before { inset-block-end: calc(100% - 1px); background: linear-gradient(to bottom left, transparent 48.5%, var(--color-sunset) 51.5%); }
+.closing > :not(.closing-stage, .sunset) { position: relative; z-index: 10; }
 .closing-stage { position: absolute; inset: 0; pointer-events: none; }
 .closing-title { grid-area: 1 / 1; max-width: 17ch; padding-top: clamp(5.5rem, 10vw, 8rem); box-sizing: content-box; }
 .closing-rest { grid-area: 1 / 1; justify-self: end; align-self: center; width: min(46%, 34rem); height: 24rem; margin: 5rem 5% 1rem 0; }
+/* You can grab the plane anywhere near it. Up and down still scrolls the page on a phone. */
+.plane-handle { position: absolute; inset: 0; display: flex; align-items: flex-end; font-weight: 620; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: default; }
+.plane-handle[hidden] { display: none; }
+.plane-handle.is-resting { cursor: grab; }
+.plane-handle[data-held] { cursor: grabbing; }
+.plane-handle .mark { transition: background-size 480ms var(--ease-swipe), opacity 300ms; }
+.plane-handle:is(:not(.is-resting), [data-held]) .mark { opacity: 0; }
+.plane-handle:focus-visible { outline: none; }
+.plane-handle:focus-visible .mark { outline: 3px solid var(--focus); outline-offset: 4px; border-radius: 3px; }
 .closing-address { grid-row: 2; margin-top: clamp(1rem, 3vw, 2.5rem); }
 .closing-foot { grid-row: 3; display: grid; gap: 2rem 4rem; padding-block: clamp(2rem, 4.5vw, 4rem) 1.75rem; }
 .closing-end { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.75rem 3rem; margin-top: 1.5rem; font-size: 0.9375rem; }
@@ -500,6 +576,7 @@
 @media (max-width: 47.99rem) {
   .closing { grid-template-rows: auto auto auto 1fr; }
   .closing-rest { grid-area: 2 / 1; justify-self: center; width: 100%; height: 18rem; margin: 1.5rem 0 0; }
+  .plane-handle { justify-content: flex-end; padding-inline: 1.125rem; }
   .closing-address { grid-row: 3; }
   .closing-foot { grid-row: 4; }
   .studies { display: grid; gap: 1rem; margin-top: 2.25rem; }

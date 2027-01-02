@@ -89,7 +89,7 @@ export default function SeatBooking({ theatre }) {
   const second = () => window.open(`${window.location.pathname}#seat-booking`, '_blank', 'popup,width=1000,height=720');
 
   return (
-    <section id="seat-booking" ref={root} data-ground="wine" tabIndex={-1} aria-labelledby="seat-title" className={`hall relative ${dark ? 'is-dark' : ''}`}>
+    <section id="seat-booking" ref={root} tabIndex={-1} aria-labelledby="seat-title" className={`hall relative ${dark ? 'is-dark' : ''}`}>
       <div ref={stay} className="hall-stay">
         <div className="hall-ground" data-stage="hall" />
         <div className="hall-words gutter">

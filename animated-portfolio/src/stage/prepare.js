@@ -83,9 +83,17 @@ export function createPreparer(renderer, { redraw }) {
       await Promise.all([...shaders, renderer.compileAsync(scene, camera)]);
       if (!closed) scene.environment = room(ground);
     },
-    /** Draws a scene once where nobody sees it, one material at a time. */
+    /** Draws a scene once where nobody sees it, a little at a time. */
     async rehearse({ scene, camera }, pause) {
+      // A shader takes long when it is used for the first time, so each one gets a turn of its own. Everything else is quick and shares a few.
+      const known = new Set(), turns = [], rest = [];
       for (const meshes of groupsOf(scene)) {
+        const program = renderer.properties.get([meshes[0].material].flat()[0]).currentProgram;
+        (known.has(program) ? rest : turns).push(meshes);
+        known.add(program);
+      }
+      while (rest.length) turns.push(rest.splice(0, 6).flat());
+      for (const meshes of turns) {
         await pause();
         if (closed) return;
         drawUnseen(scene, camera, meshes);

@@ -1,6 +1,6 @@
 // The still life at the top: a page, a theatre seat and a graphics card in hard sunlight.
 // When you scroll, the page takes off and lands on the real one in the Document Analyzer section.
-import { Box3, DirectionalLight, Euler, Group, Mesh, PerspectiveCamera, PlaneGeometry, Quaternion, Raycaster, Scene, ShadowMaterial, Vector2, Vector3 } from 'three';
+import { Box3, Euler, Group, PerspectiveCamera, Quaternion, Raycaster, Scene, Vector2, Vector3 } from 'three';
 import gsap from 'gsap';
 import { createCard } from './card.js';
 import { clamp, damp, lerp } from './kit.js';
@@ -8,6 +8,7 @@ import { flight, opening } from './link.js';
 import { createPage, drawPage, PAGE } from './page.js';
 import { createSeat } from './seat.js';
 import { measureSheet } from './sheet.js';
+import { createSun } from './sun.js';
 
 const RAD = Math.PI / 180;
 
@@ -33,23 +34,8 @@ export async function createOpening({ quiet, pointer, size, aim, redraw, pause }
   const element = document.querySelector('[data-stage="opening"]');
   const labels = Object.fromEntries([...document.querySelectorAll('[data-label]')].map((label) => [label.dataset.label, label]));
   const sheet = document.querySelector('[data-sheet]');
-  const scene = new Scene();
-  scene.environmentIntensity = 0.8;
-  const camera = new PerspectiveCamera(24, 1, 1, 80);
-
-  const sun = new DirectionalLight('#fffaf0', 3.3);
-  sun.position.set(-5, 8, 6.5);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6.5, bottom: -5.5, near: 1, far: 26 });
-  sun.shadow.radius = 2;
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.02;
-  sun.shadow.autoUpdate = false;
-  scene.add(sun);
-  const floor = new Mesh(new PlaneGeometry(40, 24).rotateX(-Math.PI / 2), new ShadowMaterial({ color: '#0d3a63', opacity: 0.4 }));
-  floor.receiveShadow = true;
-  scene.add(floor);
+  const scene = new Scene(), camera = new PerspectiveCamera(24, 1, 1, 80);
+  const sun = createSun(scene, { distance: 12, reach: 6.5, far: 28, bias: -0.0004 });
 
   const page = createPage(sheet ? drawPage(measureSheet(sheet)) : null);
   await pause();
@@ -130,6 +116,14 @@ export async function createOpening({ quiet, pointer, size, aim, redraw, pause }
 
   // The flight of the page. Both ends are described as seen on the screen, so they always match the document.
   let lift = 0, target = null;
+  /** On its way back from the end of the page, the sheet unfolds in the air. From there it only has to come down. */
+  const guest = { t: 1, play: null };
+  const welcome = ({ page: where }) => {
+    if (where !== 'coming' || guest.play) return;
+    guest.t = 0.9999;
+    guest.play = gsap.to(guest, { t: 0, duration: 0.95, delay: 0.1, ease: 'sine.inOut', onUpdate: redraw, onComplete() { guest.play = null; moving = true; flight.set({ page: 'here', from: null }); } });
+  };
+  const noGuest = flight.subscribe(welcome);
   const facing = new Quaternion(), rest = new Quaternion(), swing = new Quaternion(), tumble = new Euler();
   const point = new Vector3(), forward = new Vector3(), centre = new Vector3();
   const canFly = () => Boolean(sheet) && !quiet && window.matchMedia('(min-width: 64rem) and (min-height: 38rem)').matches;
@@ -143,15 +137,19 @@ export async function createOpening({ quiet, pointer, size, aim, redraw, pause }
   measureFlight();
 
   const flyPage = (rect) => {
-    const t = target ? clamp((window.scrollY - target.from) / (target.until - target.from)) : 0;
+    const { page: where, from } = flight.get(), here = where === 'here';
+    const t = where === 'coming' ? guest.t : where === 'away' ? 1 : target ? clamp((window.scrollY - target.from) / (target.until - target.from)) : 0;
     const changed = t !== lift;
     lift = t;
-    if (target) flight.set({ landed: t >= 1 });
+    if (target && here) flight.set({ landed: t >= 1 });
+    // While it is a paper plane, it can't be here as well.
     pageStand.visible = t < 1;
-    if (t <= 0 || !target) return changed;
+    // Back at the top, it gets its exact place in the next frame.
+    if (changed && t <= 0) moving = true;
+    if (t <= 0 || t >= 1) return changed;
 
-    // From the standing pose to the place of the real page, both in window pixels.
-    const goal = sheet.getBoundingClientRect();
+    // From the standing pose to the place of the real page, or to where the plane has unfolded. Both are in window pixels.
+    const goal = here ? sheet.getBoundingClientRect() : { left: from.x - from.width / 2, top: from.y - window.scrollY - from.height / 2, width: from.width, height: from.height };
     const { at, yaw } = layout.page;
     centre.set(at[0], at[1] + PAGE.height / 2, at[2]).project(camera);
     // The camera's picture covers the whole canvas, which starts above the window.
@@ -161,16 +159,17 @@ export async function createOpening({ quiet, pointer, size, aim, redraw, pause }
     const focal = rect.height / 2 / Math.tan((camera.fov * RAD) / 2);
     const goalDepth = (focal * PAGE.width) / goal.width;
     const go = t * t * (3 - 2 * t), arc = Math.sin(Math.PI * t);
-    const x = lerp(startX, goal.left + goal.width / 2, go) + arc * size.width * 0.1;
-    const y = lerp(startY, goal.top + goal.height / 2, go) - arc * size.height * 0.1;
-    const depth = lerp(startDepth, goalDepth, go) * (1 - arc * 0.08);
+    // To the document it flies in a wide arc. From above it comes down in front of the seat, and not through it.
+    const x = lerp(startX, goal.left + goal.width / 2, go) + arc * size.width * (here ? 0.1 : -0.03);
+    const y = lerp(startY, goal.top + goal.height / 2, go) - arc * size.height * (here ? 0.1 : 0.05);
+    const depth = lerp(startDepth, goalDepth, go) * (1 - arc * (here ? 0.08 : 0.14));
     point.set((x / size.width) * 2 - 1, 1 - ((y + size.top) / (size.height + size.top * 2)) * 2, 0.5).unproject(camera).sub(camera.position);
     point.multiplyScalar(depth / point.dot(forward)).add(camera.position);
 
     facing.copy(camera.quaternion);
     rest.setFromEuler(tumble.set(0, yaw * RAD, 0));
     pageStand.quaternion.copy(rest).slerp(facing, clamp(go * 1.15));
-    swing.setFromEuler(tumble.set(arc * 0.75, -arc * 0.85, arc * 0.5));
+    swing.setFromEuler(here ? tumble.set(arc * 0.75, -arc * 0.85, arc * 0.5) : tumble.set(arc * 0.5, arc * 0.3, -arc * 0.16));
     pageStand.quaternion.multiply(swing);
     pageStand.position.copy(point).sub(centre.set(0, PAGE.height / 2, 0).applyQuaternion(pageStand.quaternion));
     const flat = 1 - go;
@@ -182,7 +181,7 @@ export async function createOpening({ quiet, pointer, size, aim, redraw, pause }
     element,
     scene,
     camera,
-    ground: '#c9dcea',
+    ground: '#e7e9e7',
     // Somebody can jump past the whole flight in one step. The page still has to land then, or the real one would never show up.
     wanted: (rect, { height, top }) => (rect.bottom > -top && rect.top < height + top) || (target !== null && (!flight.get().landed || window.scrollY < target.until + height * 0.2)),
     measure: measureFlight,
@@ -235,13 +234,18 @@ export async function createOpening({ quiet, pointer, size, aim, redraw, pause }
         cardStand.rotation.x = -state.lean;
       }
       if (flyPage(rect)) shape = true;
-      if (shape) sun.shadow.needsUpdate = true;
+      const lit = sun.update();
+      if (shape) sun.cast();
 
       placeLabels();
-      return shape;
+      return shape || lit;
     },
     leave() { opening.set({ hovered: null }); },
-    dispose() { stop(); },
+    dispose() {
+      stop();
+      noGuest();
+      guest.play?.kill();
+    },
   };
 
   /** Puts each name under its object. Where the objects stand close together, the names share one line. */

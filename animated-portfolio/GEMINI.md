@@ -22,7 +22,8 @@ Refer to the parent `../GEMINI.md` for overall project rules, and adhere strictl
    - People, projects, parts, tools and facts are in `src/data.js`.
    - "Ask this page" only answers with sentences from `facts`. Each one has to be on the page inside `<Fact id="...">`.
 5. **3D**:
-   - Scenes are in `src/stage/` and use no React. One unit is 10 cm.
+   - Scenes are in `src/stage/` and use no React. One unit is 10 cm, except for the curtain, which is as large as the window.
+   - Light comes from `createSun`, so that it follows the time of day like the rest of the page.
    - Functions that build a scene get `pause`. Call it between heavy steps, so that the page never stands still.
    - Share shapes with `once()` and merge parts that have the same material.
 6. **Linting Rules**:
